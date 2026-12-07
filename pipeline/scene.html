@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:I;src:url('file:///usr/share/fonts/opentype/inter/Inter-Regular.otf');font-weight:400}
+@font-face{font-family:I;src:url('file:///usr/share/fonts/opentype/inter/Inter-Medium.otf');font-weight:500}
+@font-face{font-family:I;src:url('file:///usr/share/fonts/opentype/inter/Inter-SemiBold.otf');font-weight:600}
+@font-face{font-family:I;src:url('file:///usr/share/fonts/opentype/inter/Inter-Bold.otf');font-weight:700}
+@font-face{font-family:I;src:url('file:///usr/share/fonts/opentype/inter/Inter-ExtraBold.otf');font-weight:800}
+
+:root{
+  /* sampled from the supplied Foresee logo */
+  --blue:#2e85de; --blue2:#4c9bea; --blue3:#66adf2; --blue-deep:#1956a5;
+  --blue-lo:#e9f3fd;
+  --navy:#0c1b2c; --ink:#1b3048; --muted:#5d7083; --dim:#8ea0b4;
+  --line:#dce6f2; --line2:#eef3f9;
+  --red:#d12d20; --amber:#b54708; --green:#067647;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden}
+body{font-family:I,sans-serif;background:#f7fafd;-webkit-font-smoothing:antialiased}
+
+/* ---------- ambient background ---------- */
+#bg{position:absolute;inset:0;
+  background:
+    radial-gradient(900px 680px at 88% -6%, rgba(102,173,242,.26), transparent 62%),
+    radial-gradient(760px 600px at -12% 68%, rgba(46,133,222,.14), transparent 64%),
+    linear-gradient(180deg,#edf5fd 0%, #f8fbff 46%, #f3f8fe 100%);}
+#grid{position:absolute;inset:0;opacity:.5;
+  background-image:linear-gradient(rgba(46,133,222,.06) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(46,133,222,.06) 1px,transparent 1px);
+  background-size:90px 90px;
+  -webkit-mask-image:radial-gradient(760px 900px at 50% 42%,#000 35%,transparent 86%)}
+
+/* ---------- chrome ---------- */
+#prog{position:absolute;top:0;left:0;height:9px;background:linear-gradient(90deg,var(--blue),var(--blue2));z-index:60;border-radius:0 6px 6px 0}
+#progbg{position:absolute;top:0;left:0;right:0;height:9px;background:#e3ebf7;z-index:59}
+#head{position:absolute;top:150px;left:96px;right:96px;display:flex;align-items:center;justify-content:space-between;z-index:50}
+#head .tag{font-weight:600;font-size:26px;letter-spacing:.22em;color:var(--dim)}
+#rule{position:absolute;top:252px;left:96px;right:96px;height:2px;background:linear-gradient(90deg,var(--line),rgba(221,229,242,0));z-index:50}
+
+.lock{display:flex;align-items:center}
+.lock img{width:auto;display:block}
+
+#foot{position:absolute;left:0;right:0;bottom:0;height:300px;z-index:50;
+  background:linear-gradient(135deg,var(--blue3) 0%,var(--blue) 42%,var(--blue-deep) 100%);
+  display:flex;align-items:flex-start;justify-content:space-between;padding:40px 96px 0}
+#footchip{background:#fff;border-radius:20px;padding:14px 26px;display:flex;align-items:center;
+  box-shadow:0 10px 26px -10px rgba(10,40,80,.45)}
+#footchip img{height:42px}
+#foot .url{font-weight:600;font-size:25px;letter-spacing:.16em;color:#eaf3ff;margin-top:18px}
+
+/* ---------- stage ---------- */
+#stage{position:absolute;top:300px;left:0;width:1080px;height:1320px;z-index:20}
+.scene{position:absolute;inset:0;display:none}
+#s0{position:absolute;inset:0;z-index:54;background:linear-gradient(158deg,#0A1726 0%,#12304F 52%,#1B5EAE 100%);overflow:hidden}
+#s0 .glow{position:absolute;border-radius:50%;filter:blur(90px);pointer-events:none}
+#s0 .ln{color:#fff;white-space:nowrap}
+.scene.on{display:block}
+
+.lab{position:absolute;left:96px;font-weight:600;font-size:31px;letter-spacing:.2em;color:var(--muted)}
+.lab.red{color:var(--red)} .lab.blue{color:var(--blue)}
+
+h1{font-weight:800;letter-spacing:-.03em;line-height:1.04;color:var(--navy)}
+
+.card{position:absolute;background:#fff;border:2px solid var(--line);border-radius:30px;
+  box-shadow:0 26px 58px -26px rgba(16,40,80,.30), 0 3px 10px rgba(16,40,80,.05)}
+.spine{position:absolute;left:62px;width:10px;border-radius:6px;background:var(--blue)}
+.spine.red{background:var(--red)}
+
+/* ---------- node graph motif ---------- */
+#graph{position:absolute;inset:0}
+.node{position:absolute;width:118px;height:118px;border-radius:30px;background:#fff;
+  border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  box-shadow:0 18px 38px -18px rgba(16,40,80,.34)}
+.node svg{width:40px;height:40px}
+.node span{font-weight:600;font-size:19px;color:var(--muted);letter-spacing:.01em}
+.node.hot{border-color:var(--red);background:#fff6f5}
+.ring{position:absolute;border:3px solid var(--red);border-radius:50%;opacity:0}
+</style></head>
+<body>
+<div id="bg"></div><div id="grid"></div>
+<div id="progbg"></div><div id="prog"></div>
+
+<div id="head">
+  <div class="lock" id="lockTop"><img src="logo-full.png" style="height:58px"></div>
+  <div class="tag">AGENTIC SOC</div>
+</div>
+<div id="rule"></div>
+
+<div id="stage">
+
+
+  <!-- 1 : the news -->
+  <div class="scene" id="s1">
+    <div class="lab red" style="top:92px" id="s1lab">IN THE NEWS</div>
+    <div class="spine red" id="s1sp" style="top:150px;height:0"></div>
+    <h1 id="s1h" style="position:absolute;left:96px;top:150px;font-size:112px;width:900px"></h1>
+    <div class="card" id="s1src" style="left:96px;top:536px;width:600px;height:88px;border-radius:22px;display:flex;align-items:center;padding-left:38px">
+      <span id="s1srct" style="font-weight:500;font-size:33px;color:var(--muted)"></span>
+    </div>
+    <div id="s1cap" style="position:absolute;left:96px;top:700px;font-weight:600;font-size:29px;letter-spacing:.17em;color:var(--dim)">ONE ESTATE, MANY SIGNALS</div>
+    <div id="graph1" style="position:absolute;left:0;top:770px;width:1080px;height:200px"></div>
+  </div>
+
+  <!-- 2 : the claim -->
+  <div class="scene" id="s2">
+    <div class="lab" style="top:92px" id="s2lab">THE TECHNIQUE</div>
+    <div class="spine" id="s2sp" style="top:160px;height:330px"></div>
+    <div class="card" id="s2c" style="left:96px;top:160px;width:888px;height:330px;padding:56px 54px">
+      <div style="font-weight:500;font-size:45px;color:var(--muted)">Its command traffic rides</div>
+      <div style="font-weight:800;font-size:66px;color:var(--navy);letter-spacing:-.03em;margin-top:20px">through your own host</div>
+    </div>
+    <div id="s2stamp" style="position:absolute;left:96px;top:600px;width:600px;height:128px;border:5px solid var(--amber);
+      background:#fff4e5;border-radius:24px;display:flex;align-items:center;justify-content:center">
+      <span style="font-weight:800;font-size:57px;color:var(--amber);letter-spacing:-.01em">IT LOOKS INTERNAL</span>
+    </div>
+    <div style="position:absolute;left:96px;top:790px;font-weight:500;font-size:34px;color:var(--dim)" id="s2note">Moves via WMI, Task Scheduler and services</div>
+  </div>
+
+  <!-- 3 : the problem -->
+  <div class="scene" id="s3">
+    <h1 id="s3h" style="position:absolute;left:96px;top:120px;font-size:120px;width:900px"></h1>
+    <svg id="s3ring" style="position:absolute;left:760px;top:640px" width="240" height="240" viewBox="0 0 240 240">
+      <circle cx="120" cy="120" r="104" fill="none" stroke="#e3ebf7" stroke-width="16"/>
+      <circle id="s3arc" cx="120" cy="120" r="104" fill="none" stroke="var(--red)" stroke-width="16"
+        stroke-linecap="round" transform="rotate(-90 120 120)" stroke-dasharray="653" stroke-dashoffset="0"/>
+    </svg>
+    <div style="position:absolute;left:96px;top:760px;font-weight:500;font-size:38px;color:var(--muted)" id="s3n">the path is the story</div>
+  </div>
+
+  <!-- 4 : the security graph -->
+  <div class="scene" id="s4">
+    <div class="lab blue" style="top:66px" id="s4lab">THE SECURITY GRAPH</div>
+    <svg id="links" style="position:absolute;left:0;top:0" width="1080" height="1320"></svg>
+    <div id="graph4" style="position:absolute;inset:0"></div>
+    <div id="s4hub" style="position:absolute;left:478px;top:550px;width:124px;height:124px;border-radius:34px;
+      background:#fff;border:3px solid var(--blue);display:flex;align-items:center;justify-content:center;
+      box-shadow:0 22px 48px -18px rgba(31,95,224,.5);opacity:0">
+      <img src="logo-icon.png" style="width:74px;height:74px;display:block">
+    </div>
+    <div id="s4lab2" style="position:absolute;left:96px;top:46px;opacity:0;font-weight:800;
+      font-size:48px;color:var(--navy);letter-spacing:-.025em">ONE CONSOLE<span style="color:var(--blue)"> &nbsp;·&nbsp; 12 MODULES</span></div>
+  </div>
+
+  <!-- 5 : evidence -->
+  <div class="scene" id="s5">
+    <div class="lab" style="top:92px" id="s5lab">EVERY ALERT</div>
+    <div class="spine" id="s5sp" style="top:160px;height:640px"></div>
+    <div class="card" id="s5c" style="left:96px;top:160px;width:888px;height:640px;padding:48px 52px">
+      <div style="display:flex;align-items:center;gap:20px">
+        <div style="width:16px;height:16px;border-radius:50%;background:var(--amber)"></div>
+        <div style="font-weight:800;font-size:64px;color:var(--navy);letter-spacing:-.03em">Unusual internal path</div>
+      </div>
+      <div style="height:2px;background:var(--line2);margin:30px 0 8px"></div>
+      <div id="s5rows"></div>
+    </div>
+  </div>
+
+  <!-- 6 : ai explains -->
+  <div class="scene" id="s6">
+    <div class="lab blue" style="top:110px" id="s6lab">AI EXPLAINS</div>
+    <h1 id="s6h" style="position:absolute;left:96px;top:190px;font-size:86px;width:900px"></h1>
+  </div>
+
+  <!-- 7 : human approves -->
+  <div class="scene" id="s7">
+    <div class="lab" style="top:92px" id="s7lab">AND THEN</div>
+    <h1 id="s7h" style="position:absolute;left:96px;top:155px;font-size:90px;width:900px"></h1>
+    <div id="s7btn" style="position:absolute;left:96px;top:620px;width:520px;height:142px;border-radius:32px;
+      border:5px solid var(--blue);background:var(--blue-lo);display:flex;align-items:center;justify-content:center">
+      <span id="s7lbl" style="font-weight:800;font-size:55px;color:var(--blue);letter-spacing:.01em">APPROVE</span>
+    </div>
+    <svg id="s7cur" style="position:absolute;left:520px;top:700px" width="54" height="60" viewBox="0 0 24 28">
+      <path d="M3 2 L3 21 L8 16.5 L11.5 24 L14.8 22.4 L11.4 15.2 L18 15 Z" fill="#0b1b33" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+    </svg>
+    <div style="position:absolute;left:96px;top:820px;font-weight:500;font-size:36px;color:var(--muted)" id="s7n">a person decides, by design</div>
+  </div>
+
+  <!-- 8 : payoff -->
+  <div class="scene" id="s8">
+    <div id="s8lock" style="position:absolute;left:0;top:190px;width:1080px;display:flex;justify-content:center">
+      <img src="logo-full.png" style="height:150px;width:auto;display:block">
+    </div>
+    <div id="s8rule" style="position:absolute;left:50%;top:380px;height:7px;background:var(--blue);border-radius:4px;transform:translateX(-50%)"></div>
+    <div id="s8tag" style="position:absolute;left:0;top:440px;width:1080px;text-align:center;font-weight:600;font-size:51px;color:var(--blue);letter-spacing:-.01em">Detect. &nbsp;Investigate. &nbsp;Stay in control.</div>
+    <div id="s8count" style="position:absolute;left:0;top:548px;width:1080px;text-align:center;font-weight:600;font-size:28px;letter-spacing:.19em;color:var(--blue)">TWELVE MODULES</div>
+    <div id="s8mods" style="position:absolute;left:0;top:606px;width:1080px;text-align:center;font-weight:500;font-size:35px;color:var(--ink);line-height:1.74">
+      EDR &nbsp;·&nbsp; Network &nbsp;·&nbsp; Exposure &nbsp;·&nbsp; Email<br>
+      Identity &nbsp;·&nbsp; API &nbsp;·&nbsp; Agentic Security &nbsp;·&nbsp; Dark Web<br>
+      XDR &nbsp;·&nbsp; Incident Response &nbsp;·&nbsp; Compliance &nbsp;·&nbsp; AI</div>
+    <div id="s8cs" style="position:absolute;left:0;top:830px;width:1080px;text-align:center;font-weight:600;font-size:39px;color:var(--navy)">a product of ClairSights</div>
+  </div>
+
+</div>
+
+<div id="foot">
+  <div id="footchip"><img src="logo-full.png"></div>
+  <div class="url">FORESEE.CLAIRSIGHTS.COM</div>
+</div>
+
+<!-- captions -->
+<div id="cap" style="position:absolute;left:0;bottom:390px;width:1080px;display:flex;justify-content:center;z-index:55">
+  <div id="capin" style="max-width:880px;background:rgba(11,27,51,.96);color:#fff;font-weight:600;font-size:50px;
+    line-height:1.28;padding:22px 34px;border-radius:20px;text-align:center;
+    box-shadow:0 18px 44px -18px rgba(11,27,51,.6)"></div>
+</div>
+  <!-- 0 : cover frame (the social thumbnail) -->
+  <div class="scene" id="s0">
+    <div class="glow" style="width:760px;height:760px;left:-220px;top:-180px;background:rgba(80,170,255,.30)"></div>
+    <div class="glow" style="width:620px;height:620px;right:-200px;bottom:120px;background:rgba(0,80,190,.45)"></div>
+    <div style="position:absolute;left:96px;top:150px;background:#fff;border-radius:22px;padding:18px 32px">
+      <img src="logo-full.png" style="height:72px;width:auto;display:block">
+    </div>
+    <div style="position:absolute;right:96px;top:150px;height:108px;display:flex;align-items:center;
+      font-weight:600;font-size:30px;letter-spacing:.2em;color:rgba(255,255,255,.55)">AGENTIC SOC</div>
+    <div id="s0lab" style="position:absolute;left:96px;top:742px;font-weight:800;font-size:34px;
+      letter-spacing:.2em;color:#FF8775">IN THE NEWS</div>
+    <div style="position:absolute;left:96px;top:814px;width:10px;height:0;background:#FF6F61;border-radius:6px" id="s0sp"></div>
+    <h1 id="s0h" style="position:absolute;left:140px;top:808px;font-size:116px;width:860px;color:#fff"></h1>
+    <div id="s0src" style="position:absolute;left:140px;width:auto;max-width:800px;
+      background:rgba(255,255,255,.13);border:2px solid rgba(255,255,255,.26);border-radius:22px;
+      padding:20px 36px;font-weight:600;font-size:33px;color:rgba(255,255,255,.92)"></div>
+    <div style="position:absolute;left:96px;bottom:150px;font-weight:700;font-size:31px;
+      letter-spacing:.14em;color:rgba(255,255,255,.72)">FORESEE.CLAIRSIGHTS.COM</div>
+  </div>
+
+<script src="timings.js"></script>
+<script>
+const E = s => document.getElementById(s);
+const cl = (x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const eo = x => 1-Math.pow(1-cl(x),3);
+const eio = x => (x=cl(x))<.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2;
+const sg = (t,s,d)=> d<=0?1:cl((t-s)/d);
+// gentle overshoot - gives motion a produced feel rather than a linear fade
+const spring = x => { x=cl(x); return 1 - Math.pow(2,-9*x)*Math.cos(x*Math.PI*2.1); };
+
+/* ======== DAILY COPY — edit these two for the day's story ======== */
+const HEAD = ["A BACKDOOR","THAT MOVES","HOST TO HOST"];
+const SRC  = "The Hacker News &nbsp;&middot;&nbsp; 4 Dec 2026";
+/* ================================================================ */
+
+const DUR = T.duration;
+
+function show(el,p,dist=34,blur=0){
+  const e = eo(p);
+  el.style.opacity = e;
+  el.style.transform = `translateY(${(1-e)*dist}px)`;
+  if(blur) el.style.filter = `blur(${(1-e)*blur}px)`;
+}
+function lines(host, arr, t, t0, step, size, lh){
+  if(host.dataset.built !== arr.join('|')){
+    host.innerHTML = arr.map(a=>`<div class="ln" style="opacity:0">${a}</div>`).join('');
+    host.dataset.built = arr.join('|');
+  }
+  [...host.children].forEach((c,i)=>{
+    const p = sg(t, t0+i*step, .5);
+    const e = eo(p);
+    c.style.opacity = e;
+    c.style.transform = `translateY(${(1-e)*42}px)`;
+  });
+}
+
+/* ---- node graph: the recurring motif ---- */
+const ICONS = {
+  endpoint:'<rect x="5" y="7" width="30" height="21" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 33h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  network:'<circle cx="20" cy="9" r="5" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="9" cy="30" r="5" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="31" cy="30" r="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 13 11 25M23 13l6 12M14 30h12" stroke="currentColor" stroke-width="3"/>',
+  email:'<rect x="5" y="9" width="30" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6 12l14 11L34 12" fill="none" stroke="currentColor" stroke-width="3"/>',
+  identity:'<circle cx="20" cy="14" r="7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M8 33c2-7 7-10 12-10s10 3 12 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  dark:'<path d="M20 5l13 6v9c0 9-6 14-13 16-7-2-13-7-13-16v-9z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>'
+};
+const KINDS = [['endpoint','Endpoint'],['network','Network'],['email','Email'],
+               ['identity','Identity'],['dark','Dark web']];
+// scene 1: compact row across the estate
+const LAY1 = KINDS.map((k,i)=>({k:k[0], l:k[1], x:181+i*150, y:0}));
+// scene 4: ring around the console
+const NODES = [
+  {k:'endpoint', l:'Endpoint', x:118, y:372, c:0},
+  {k:'network',  l:'Network',  x:844, y:372, c:1},
+  {k:'identity', l:'Identity', x:902, y:664, c:3},
+  {k:'dark',     l:'Dark web', x:481, y:838, c:4},
+  {k:'email',    l:'Email',    x:60,  y:664, c:2}
+];
+function buildGraph(host, lay){
+  if(host.dataset.b) return;
+  host.dataset.b = 1;
+  lay.forEach((n,i)=>{
+    const d = document.createElement('div');
+    d.className='node'; d.id = host.id+'n'+i;
+    d.style.left = n.x+'px'; d.style.top = n.y+'px';
+    d.style.color = 'var(--blue)';
+    d.innerHTML = `<svg viewBox="0 0 40 40">${ICONS[n.k]}</svg><span>${n.l}</span>`;
+    host.appendChild(d);
+  });
+}
+
+const CAPS = T.caps;
+
+const SC = T.scenes;
+
+const SB = Object.fromEntries(T.scenes.map(([a,b,id])=>[id,[a,b]]));
+const SS = id => SB[id][0];
+const IN = (t,id) => t>=SB[id][0] && t<SB[id][1];
+function seek(t){
+  E('prog').style.width = (cl(t/DUR)*1080)+'px';
+  SC.forEach(([a,b,id])=> E(id).classList.toggle('on', t>=a && t<b));
+  E('s1srct').innerHTML = SRC;
+
+  // ---- 0 : cover (held still so the social thumbnail is always complete) ----
+  if(IN(t,'s0')){ const u=t-SS('s0'), COV=SB['s0'][1];
+    const h=E('s0h');
+    if(h.dataset.built !== HEAD.join('|')){
+      h.innerHTML = HEAD.map(a=>`<div class="ln">${a}</div>`).join('');
+      h.dataset.built = HEAD.join('|');
+      h.style.fontSize = '116px';
+      for(let fs=116; fs>62 && h.scrollWidth > 860; fs-=4) h.style.fontSize = fs+'px';
+    }
+    const hh = h.offsetHeight;
+    E('s0sp').style.height = hh+'px';
+    E('s0src').innerHTML = SRC;
+    E('s0src').style.top = (808 + hh + 44) + 'px';
+    E('s0').style.opacity = 1 - cl((u-(COV-.18))/.18);
+  }
+
+  // ---- 1 ----
+  if(IN(t,'s1')){ const u=t-SS('s1');
+    show(E('s1lab'), sg(u,.02,.34), 18);
+    E('s1sp').style.height = (eo(sg(u,.04,.42))*300)+'px';
+    E('s1sp').style.opacity = 1;
+    lines(E('s1h'), HEAD, u, .12, .12);
+    show(E('s1src'), sg(u,.62,.44), 24);
+    show(E('s1cap'), sg(u,.84,.40), 18);
+    buildGraph(E('graph1'), LAY1);
+    [...E('graph1').children].forEach((c,i)=>{
+      const p = sg(u,.98+i*.07,.42), e=spring(p);
+      c.style.opacity = cl(p*1.6);
+      c.style.transform = `scale(${.72+.28*e})`;
+      const hot = (i===1) && u>1.80;
+      c.classList.toggle('hot', hot);
+      c.style.color = hot ? 'var(--red)' : 'var(--blue)';
+      if(hot){ const q=(u-1.80)%1.1;
+        c.style.boxShadow = `0 18px 38px -18px rgba(209,45,32,.5), 0 0 0 ${q*34}px rgba(209,45,32,${.20*(1-q)})`;
+      } else c.style.boxShadow = '';
+    });
+  }
+
+  // ---- 2 ----
+  if(IN(t,'s2')){ const u=t-SS('s2');
+    show(E('s2lab'), sg(u,.05,.45), 26);
+    const p2=sg(u,.18,.55); show(E('s2c'), p2, 40);
+    E('s2sp').style.opacity = eo(p2);
+    const ps = sg(u,2.35,.5), e = spring(ps);
+    E('s2stamp').style.opacity = cl(ps*1.8);
+    E('s2stamp').style.transform = `scale(${.86+.14*e}) rotate(${(1-e)*-3}deg)`;
+    show(E('s2note'), sg(u,2.80,.5), 18);
+  }
+
+  // ---- 3 ----
+  if(IN(t,'s3')){ const u=t-SS('s3');
+    lines(E('s3h'), ["It's not where","they landed.","It's where","<span style='color:var(--blue)'>they went next.</span>"], u, .05, .15);
+    const p=cl(sg(u,.35,2.15));
+    E('s3arc').style.strokeDashoffset = (653*p);
+    E('s3ring').style.opacity = eo(sg(u,.3,.5));
+    show(E('s3n'), sg(u,.9,.5), 18);
+  }
+
+  // ---- 4 ----
+  if(IN(t,'s4')){ const u=t-SS('s4');
+    show(E('s4lab'), sg(u,.05,.4), 20);
+    buildGraph(E('graph4'), NODES);
+    const HX=540, HY=612;                       // graph core (the Foresee mark)
+    const conv = eio(sg(t, T.converge-0.10, .95));
+    const svg = E('links');
+    if(!svg.dataset.b){ svg.dataset.b=1;
+      // spokes to the core, then a ring between neighbours - a graph, not a star
+      const spokes = NODES.map((n,i)=>
+        `<path id="lk${i}" d="M${n.x+59} ${n.y+59} L${HX} ${HY}" stroke="url(#lg)"
+           stroke-width="4" fill="none" stroke-linecap="round"/>`).join('');
+      const ring = NODES.map((n,i)=>{ const m=NODES[(i+1)%NODES.length];
+        return `<path id="rk${i}" d="M${n.x+59} ${n.y+59} L${m.x+59} ${m.y+59}"
+           stroke="#2e85de" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0"/>`;}).join('');
+      const dots = NODES.map((n,i)=>{
+        const mx=(n.x+59+HX)/2, my=(n.y+59+HY)/2;
+        return `<circle id="dt${i}" cx="${mx}" cy="${my}" r="7" fill="#2e85de" opacity="0"/>`;}).join('');
+      svg.innerHTML = ring + spokes + dots +
+        `<rect id="bnd" x="26" y="332" width="1028" height="658" rx="46" fill="none"
+           stroke="#2e85de" stroke-width="4" opacity="0"/>` +
+        `<defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#66adf2" stop-opacity=".18"/>
+          <stop offset="1" stop-color="#1f5fe0" stop-opacity=".8"/></linearGradient></defs>`;
+    }
+
+    NODES.forEach((n,i)=>{
+      const c = E('graph4n'+i), cue = T.cues[n.c];
+      const p = sg(t, cue-.20, .50), e = spring(p);
+      c.style.opacity = cl(p*1.7);
+      c.style.transform = `scale(${.72+.28*e})`;
+
+      const len = Math.hypot(HX-(n.x+59), HY-(n.y+59));
+      const lk = E('lk'+i), lp = sg(t, cue+.10, .55);
+      lk.setAttribute('stroke-dasharray', len);
+      lk.setAttribute('stroke-dashoffset', len*(1-eo(lp)));
+
+      // an entity travelling the edge into the core
+      const d = E('dt'+i), dp = sg(t, cue+.30, .95);
+      d.setAttribute('opacity', (dp>0 && dp<1) ? .85*Math.sin(Math.PI*dp) : 0);
+      const k = eo(dp);
+      d.setAttribute('cx', (n.x+59) + (HX-(n.x+59))*k);
+      d.setAttribute('cy', (n.y+59) + (HY-(n.y+59))*k);
+
+      const m = NODES[(i+1)%NODES.length];
+      const rl = Math.hypot((m.x)-(n.x), (m.y)-(n.y));
+      const rk = E('rk'+i), rp = sg(t, T.converge-0.55+i*.07, .5);
+      rk.setAttribute('stroke-dasharray', rl);
+      rk.setAttribute('stroke-dashoffset', rl*(1-eo(rp)));
+      rk.setAttribute('opacity', .28*eo(rp));
+    });
+
+    const hp = sg(t, T.hub, .55);
+    E('s4hub').style.opacity = eo(hp);
+    E('s4hub').style.transform = `scale(${.74+.26*spring(hp)})`;
+
+    // the boundary draws round the whole graph: everything inside one console
+    const bp = sg(t, T.converge, .75);
+    const bl = 2*(1028+658);
+    const bnd = E('bnd');
+    bnd.setAttribute('stroke-dasharray', bl);
+    bnd.setAttribute('stroke-dashoffset', bl*(1-eo(bp)));
+    bnd.setAttribute('opacity', .55*eo(bp));
+
+    const pc = sg(t, T.converge+0.10, .45), ec = eo(pc);
+    E('s4lab').style.opacity = (1-ec) * eo(sg(u,.05,.4));
+    E('s4lab2').style.opacity = ec;
+    E('s4lab2').style.transform = `translateY(${(1-ec)*14}px)`;
+  }
+
+  // ---- 5 ----
+  if(IN(t,'s5')){ const u=t-SS('s5');
+    show(E('s5lab'), sg(u,.03,.4), 22);
+    const p=sg(u,.1,.5); show(E('s5c'), p, 36);
+    E('s5sp').style.opacity = eo(p);
+    const rows=["Source and destination","Ports and protocol","Every hop in the path","User and device"];
+    const host=E('s5rows');
+    if(!host.dataset.b){ host.dataset.b=1;
+      host.innerHTML = rows.map(r=>`<div style="display:flex;align-items:center;gap:22px;padding:19px 0;opacity:0">
+        <svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="none" stroke="var(--green)" stroke-width="3.4"/>
+        <path d="M10 17.5l5 5 9-11" fill="none" stroke="var(--green)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span style="font-weight:500;font-size:47px;color:var(--ink)">${r}</span>
+        <span style="margin-left:auto;font-weight:500;font-size:33px;color:var(--dim)">attached</span></div>`).join('');
+    }
+    [...host.children].forEach((c,i)=>{
+      const q=sg(u,.5+i*.16,.42), e=eo(q);
+      c.style.opacity=e; c.style.transform=`translateX(${(1-e)*-26}px)`;
+    });
+  }
+
+  // ---- 6 ----
+  if(IN(t,'s6')){ const u=t-SS('s6');
+    show(E('s6lab'), sg(u,.02,.35), 20);
+    lines(E('s6h'), ["The route it took,","in plain English,","<span style='color:var(--blue)'>from the evidence.</span>"], u, .15, .2);
+  }
+
+  // ---- 7 ----
+  if(IN(t,'s7')){ const u=t-SS('s7');
+    show(E('s7lab'), sg(u,.02,.4), 24);
+    lines(E('s7h'), ["Nothing changes","without a person's","approval."], u, .1, .15);
+    const pb=sg(u,1.25,.45), eb=spring(pb);
+    E('s7btn').style.opacity=cl(pb*1.8);
+    const press = sg(u,2.00,.2), done = sg(u,2.22,.4);
+    const sc = (.88+.12*eb) * (1-.04*Math.sin(Math.PI*cl(press)));
+    E('s7btn').style.transform=`scale(${sc})`;
+    const g = done>0;
+    E('s7btn').style.borderColor = g?'var(--green)':'var(--blue)';
+    E('s7btn').style.background  = g?'#ecfaf3':'var(--blue-lo)';
+    E('s7lbl').style.color = g?'var(--green)':'var(--blue)';
+    E('s7lbl').textContent = done>.3?'APPROVED':'APPROVE';
+    const cp = eo(sg(u,1.55,.55));
+    E('s7cur').style.opacity = cp;
+    E('s7cur').style.transform = `translate(${(1-cp)*110}px, ${(1-cp)*70}px) scale(${1-.1*Math.sin(Math.PI*cl(press))})`;
+    show(E('s7n'), sg(u,2.5,.5), 18);
+  }
+
+  // ---- 8 ----
+  if(IN(t,'s8')){ const u=t-SS('s8');
+    const p=sg(u,0,.5), e=spring(p);
+    E('s8lock').style.opacity=cl(p*1.7);
+    E('s8lock').style.transform=`scale(${.86+.14*e})`;
+    E('s8rule').style.width=(eo(sg(u,.3,.45))*330)+'px';
+    show(E('s8tag'), sg(u,.55,.5), 22);
+    show(E('s8count'), sg(u,1.30,.45), 16);
+    show(E('s8mods'), sg(u,1.50,.5), 20);
+    show(E('s8cs'), sg(u,2.35,.5), 18);
+  }
+
+  // ---- captions ----
+  const c = CAPS.find(([a,b])=> t>=a-.08 && t<=b);
+  if(c){
+    let a = cl((t-(c[0]-.08))/.14);
+    if(t>c[1]-.12) a *= cl((c[1]-t)/.12);
+    E('capin').textContent = c[2];
+    E('cap').style.opacity = a;
+    E('capin').style.transform = `translateY(${(1-eo(a))*12}px)`;
+  } else E('cap').style.opacity = 0;
+}
+window.seek = seek;
+seek(0);
+</script>
+</body></html>
