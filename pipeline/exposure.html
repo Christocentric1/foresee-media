@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foresee Exposure · demo</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #0c1b2c;
+    --pale: #475569;
+    --quiet: #64748b;
+    --green: #2b6fe6;
+    --green-soft: #e8f1ff;
+    --blue: #2563eb;
+    --edge: #e2e8f0;
+    --panel: #ffffff;
+    --canvas: #ffffff;
+    --wash: #f8fafc;
+    --amber: #b45309;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; overflow: hidden; background: #f1f5f9; }
+  [hidden] { display: none !important; }
+  #stage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 360px;
+    height: 640px;
+    overflow: hidden;
+    transform: translate(-50%, -50%) scale(var(--stage-scale, 1));
+    font: 500 13px/1.4 "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    isolation: isolate;
+    background:
+      radial-gradient(ellipse 90% 55% at 50% -8%, #e8f7ef 0%, transparent 62%),
+      var(--canvas);
+  }
+  #stage::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 120px;
+    background: linear-gradient(transparent, #f8fafc);
+    pointer-events: none;
+  }
+
+  .brandbar {
+    position: absolute;
+    top: 24px;
+    left: 22px;
+    right: 22px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brandbar img { display: block; width: auto; height: 24px; }
+  .demo, .eyebrow {
+    color: var(--quiet);
+    font: 600 9.5px/1.2 ui-monospace, Menlo, Consolas, monospace;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+  .demo {
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: var(--green-soft);
+    color: var(--green);
+  }
+  .progress {
+    position: absolute;
+    top: 60px;
+    left: 22px;
+    right: 22px;
+    display: flex;
+    gap: 4px;
+  }
+  .progress span {
+    position: relative;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: #e2e8f0;
+  }
+  .progress span::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: scaleX(var(--progress, 0));
+    transform-origin: left;
+    background: linear-gradient(90deg, #4da3ff, var(--green));
+  }
+
+  .scene { position: absolute; inset: 0; }
+  .scene:not(#close) {
+    inset: 86px 22px 138px;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 14px;
+  }
+  .eyebrow { margin: 0 0 8px; color: var(--green); }
+  .headline h1 {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -.04em;
+    text-wrap: balance;
+    color: var(--ink);
+  }
+  .headline p:last-child {
+    margin: 10px 0 0;
+    color: var(--pale);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .panel {
+    position: relative;
+    padding: 14px 14px 12px;
+    overflow: hidden;
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    box-shadow: 0 14px 36px #0f172a12;
+    background: var(--panel);
+  }
+  .panel-label {
+    margin: 0 0 10px;
+    color: var(--quiet);
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .connector {
+    position: relative;
+    height: 72px;
+    margin: 0 0 12px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, var(--wash), #fff);
+    border: 1px solid #edf2f7;
+  }
+  .connector::before {
+    content: "";
+    position: absolute;
+    left: 28px;
+    right: 28px;
+    top: 50%;
+    height: 2px;
+    background: #cbd5e1;
+    transform: translateY(-50%);
+  }
+  .connector::after {
+    content: "";
+    position: absolute;
+    left: 28px;
+    width: calc((100% - 56px) * var(--path-fill, 0));
+    top: 50%;
+    height: 2px;
+    background: linear-gradient(90deg, #4da3ff, var(--green));
+    transform: translateY(-50%);
+  }
+  .connector .node {
+    position: absolute;
+    top: 50%;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid #cbd5e1;
+    background: #fff;
+    transform: translateY(-50%);
+  }
+  .connector .node.left { left: 14px; }
+  .connector .node.right {
+    right: 14px;
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 4px #eff6ff;
+  }
+  .connector .cap {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    color: var(--quiet);
+    font-size: 10px;
+  }
+  .connector .cap strong { color: var(--green); font-weight: 700; }
+
+  .asset-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    background: var(--wash);
+    border: 1px solid #e8edf3;
+    box-shadow: inset 3px 0 0 var(--green);
+  }
+  .asset-name { margin: 0; font-size: 16px; font-weight: 780; overflow-wrap: anywhere; color: var(--ink); }
+  .status { margin: 4px 0 0; color: var(--amber); font-size: 11.5px; font-weight: 600; }
+  .chevron {
+    position: relative;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    color: var(--green);
+    border-radius: 8px;
+    background: var(--green-soft);
+  }
+  .chevron::before {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 7px;
+    width: 6px;
+    height: 6px;
+    border-top: 2px solid;
+    border-right: 2px solid;
+    transform: rotate(45deg);
+  }
+  .chevron::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    opacity: var(--pulse-opacity, 0);
+    transform: scale(var(--pulse-scale, 1));
+    border: 1.5px solid var(--green);
+    border-radius: 50%;
+  }
+
+  .body {
+    transform: translate(var(--arrive-x, 0px), var(--arrive-y, 0px));
+    opacity: var(--arrive-opacity, 1);
+  }
+  .fields { margin: 6px 0 0; }
+  .fields > div { padding: 8px 0; }
+  .fields > div + div { border-top: 1px solid var(--edge); }
+  .fields dt, .highlight h2 { color: var(--quiet); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  .fields dd {
+    margin: 3px 0 0;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 720;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .fields .service {
+    color: var(--green);
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .highlight {
+    margin-top: 10px;
+    padding: 10px 12px;
+    min-height: 44px;
+    border: 1px solid #dbeafe;
+    border-radius: 12px;
+    background: var(--green-soft);
+  }
+  .highlight h2 { margin: 0; color: var(--green); }
+  .highlight p { margin: 4px 0 0; font-weight: 700; font-size: 14px; line-height: 1.28; color: var(--ink); }
+
+  #caption {
+    position: absolute;
+    top: 518px;
+    left: 22px;
+    right: 22px;
+    margin: 0;
+    padding: 10px 12px;
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 650;
+    line-height: 1.28;
+    text-wrap: pretty;
+    border-radius: 12px;
+    background: #ffffffcc;
+    border: 1px solid var(--edge);
+    backdrop-filter: blur(6px);
+  }
+  .disclosure {
+    position: absolute;
+    top: 598px;
+    left: 22px;
+    margin: 0;
+    color: var(--quiet);
+    font-size: 10.5px;
+  }
+
+  .endcard { position: absolute; top: 180px; left: 22px; right: 22px; text-align: left; }
+  .endcard img { display: block; width: auto; height: 52px; }
+  .endcard h1 {
+    margin: 22px 0 0;
+    padding-top: 20px;
+    border-top: 1px solid var(--edge);
+    font-size: 31px;
+    line-height: 1.06;
+    letter-spacing: -.038em;
+    font-weight: 800;
+  }
+  .endcard h1 strong { display: block; color: var(--green); font-weight: 800; }
+  .endcard p { color: var(--pale); margin-top: 12px; font-size: 15px; font-weight: 600; }
+  #error { position: absolute; inset: 100px 25px auto; color: var(--amber); font-size: 17px; }
+</style>
+</head>
+<body>
+<main id="stage" data-scene="exposure">
+  <header class="brandbar">
+    <img data-logo alt="Foresee">
+    <span class="demo">Demo data</span>
+  </header>
+  <div class="progress" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+  <section class="scene" id="exposure" aria-labelledby="headline-exposure">
+    <div class="headline">
+      <p class="eyebrow" data-text="introEyebrow"></p>
+      <h1 id="headline-exposure" data-text="exposureHeadline"></h1>
+      <p data-text="exposureContext"></p>
+    </div>
+    <div class="panel" aria-label="Illustrative exposure summary">
+      <p class="panel-label" data-text="introPanel"></p>
+      <div class="body">
+        <div class="connector" id="network" role="img" aria-label="">
+          <span class="node left" aria-hidden="true"></span>
+          <span class="node right" aria-hidden="true"></span>
+          <div class="cap" aria-hidden="true"><span data-text="connectorSource"></span><strong data-text="serviceShort"></strong></div>
+        </div>
+        <div class="asset-row">
+          <div><p class="asset-name" data-text="asset"></p><p class="status" data-text="assessmentStatus"></p></div>
+          <span class="chevron" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="evidence" aria-labelledby="headline-evidence" hidden>
+    <div class="headline">
+      <p class="eyebrow" data-text="evidenceEyebrow"></p>
+      <h1 id="headline-evidence" data-text="evidenceHeadline"></h1>
+      <p data-text="evidenceContext"></p>
+    </div>
+    <div class="panel" aria-label="Illustrative exposure evidence">
+      <p class="panel-label" data-text="evidencePanel"></p>
+      <div class="body">
+        <p class="asset-name" data-text="asset"></p>
+        <dl class="fields">
+          <div><dt data-text="assessmentLabel"></dt><dd data-text="externalAssessment"></dd></div>
+          <div><dt data-text="serviceLabel"></dt><dd class="service" data-text="service"></dd></div>
+        </dl>
+        <div class="highlight"><h2 data-text="evidenceLabel"></h2><p data-text="evidence"></p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="review" aria-labelledby="headline-review" hidden>
+    <div class="headline">
+      <p class="eyebrow" data-text="reviewEyebrow"></p>
+      <h1 id="headline-review" data-text="reviewHeadline"></h1>
+      <p data-text="reviewContext"></p>
+    </div>
+    <div class="panel" aria-label="Illustrative remediation detail">
+      <p class="panel-label" data-text="reviewPanel"></p>
+      <div class="body">
+        <p class="asset-name" data-text="asset"></p>
+        <dl class="fields">
+          <div><dt data-text="ownerLabel"></dt><dd data-text="owner"></dd></div>
+          <div><dt data-text="findingLabel"></dt><dd data-text="finding"></dd></div>
+        </dl>
+        <div class="highlight"><h2 data-text="recommendationLabel"></h2><p data-text="remediation"></p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="close" aria-labelledby="headline-close" hidden>
+    <div class="endcard">
+      <img data-logo alt="Foresee">
+      <h1 id="headline-close"><span data-text="closeHeadline"></span><strong data-text="closeAccent"></strong></h1>
+      <p>foresee.clairsights.com</p>
+    </div>
+  </section>
+  <p id="caption"></p>
+  <p class="disclosure">Synthetic demo · illustrative workflow</p>
+  <p id="error" role="alert" hidden></p>
+</main>
+<script id="foresee-logo" type="text/plain">PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjkuNSA5LjUgMTE2MyAzMTYiIHdpZHRoPSIxMTYzIiBoZWlnaHQ9IjMxNiIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJGb3Jlc2VlIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InNnIiB4MT0iOS41IiB5MT0iOS41IiB4Mj0iMzI1LjUiIHkyPSIzMjUuNSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzRkYTNmZiIvPjxzdG9wIG9mZnNldD0iLjUiIHN0b3AtY29sb3I9IiMyYjZmZTYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYTRmYmYiLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0ibGciIHgxPSI5NiIgeTE9IjI2NCIgeDI9IjIzOCIgeTI9IjE1MiIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzNkOGZmZiIvPjxzdG9wIG9mZnNldD0iLjQiIHN0b3AtY29sb3I9IiM2ZWIwZmYiLz48c3RvcCBvZmZzZXQ9Ii43NSIgc3RvcC1jb2xvcj0iI2M1ZGNmZiIvPjxzdG9wIG9mZnNldD0iLjkzIiBzdG9wLWNvbG9yPSIjZjhmOGZhIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3QgeD0iOS41IiB5PSI5LjUiIHdpZHRoPSIzMTYiIGhlaWdodD0iMzE2IiByeD0iNjEuNSIgZmlsbD0idXJsKCNzZykiLz48cGF0aCBkPSJNODIuNSAxOTIuMkM4Mi41IDEyOC4xIDgyLjYgMTAxIDgyLjggOTkuNUM4NC40IDg3LjEgODkuNyA3Ny41IDk5IDcwLjZDMTA0LjkgNjYuMiAxMDkuMyA2NC4zIDExNyA2Mi45QzEyMC40IDYyLjIgMTIwLjQgNjIuMiAxOTQuMiA2Mi4yQzI2OCA2Mi4yIDI2OCA2Mi4yIDI2OC42IDYyLjlDMjY5LjMgNjMuNSAyNjkuMyA2My42IDI2OS4xIDY1LjhDMjY4LjkgNjguNCAyNjguMiA3MyAyNjcuNiA3NUMyNjYuMiA3OS44IDI2NS41IDgxLjggMjYzLjYgODUuNkMyNTkuNyA5My4yIDI1Ni41IDk3LjQgMjUwLjkgMTAyLjJDMjQyLjUgMTA5LjQgMjMzLjQgMTEzLjYgMjIyLjEgMTE1LjVDMjE5LjIgMTE2IDIxOC4zIDExNiAxNzcuMSAxMTZDMTM5LjQgMTE2IDEzNS4xIDExNiAxMzQuNiAxMTYuNEMxMzQgMTE2LjggMTM0IDExNi44IDEzNCAxNDRDMTM0IDE2Ni41IDEzNC4xIDE3MS4yIDEzNC4zIDE3MS42QzEzNC43IDE3Mi4xIDEzNC44IDE3MS45IDEzNy40IDE2OS45QzE0MS43IDE2Ni4yIDE0Mi45IDE2NS40IDE0Ny44IDE2Mi4zQzE1Ni42IDE1Ni43IDE2My43IDE1My44IDE3NC4xIDE1MS41QzE4Mi4zIDE0OS44IDE3OS44IDE0OS45IDIxMC45IDE0OS44QzIzOS4yIDE0OS43IDIzOS4yIDE0OS43IDIzOS44IDE1MC4yQzI0MC40IDE1MC45IDI0MC41IDE1MC44IDIzNy44IDE1OC4zQzIzNi43IDE2MS42IDIzNC45IDE2Ni44IDIzMy44IDE2OS44QzIzMC4xIDE4MC42IDIyOC4zIDE4NCAyMjMuMiAxODkuN0MyMTYuNyAxOTcgMjA5LjIgMjAxLjMgMTk5LjMgMjAzLjVDMTk2LjEgMjA0LjIgMTk1LjcgMjA0LjIgMTg5LjYgMjA0LjJDMTg2IDIwNC4zIDE4Mi4yIDIwNC40IDE4MSAyMDQuNUMxNzkuOCAyMDQuNiAxNzcuOCAyMDQuOCAxNzYuNCAyMDVDMTc0IDIwNS4yIDE3MS40IDIwNS43IDE2NyAyMDYuN0MxNjEuMiAyMDcuOSAxNTEuMSAyMTIgMTQ0LjMgMjE2QzE0MC4yIDIxOC4zIDEzNC42IDIyMi4xIDEzNC4yIDIyMi44QzEzNC4xIDIyMy4xIDEzNCAyMzMuOCAxMzQgMjUzTDEzNCAyODIuOEwxMDguMiAyODIuOEw4Mi41IDI4Mi44TDgyLjUgMTkyLjJaIiBmaWxsPSIjZjhmOGZhIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiLz48cGF0aCBkPSJNOTYuNSAyNTkuM0M5Ni4xIDI1OC41IDk2LjIgMjU0LjEgOTYuOSAyNDcuN0M5OS4xIDIyNS43IDEwNC41IDIwOS41IDExNC42IDE5NC40QzExOS42IDE4Ni44IDEyNi42IDE3OC44IDEzMS45IDE3NC4zQzE0MC43IDE2NyAxNDIuMyAxNjUuNyAxNDcuOCAxNjIuM0MxNTcuOSAxNTUuOCAxNjYgMTUyLjggMTgwLjEgMTUwLjNDMTgzLjggMTQ5LjcgMjM4LjQgMTQ5LjUgMjM5LjQgMTUwLjFDMjQwLjMgMTUwLjcgMjQwLjIgMTUxLjYgMjM3LjkgMTU4LjJDMjM2LjcgMTYxLjYgMjM0LjkgMTY2LjggMjMzLjggMTY5LjhDMjMwLjEgMTgwLjYgMjI4LjMgMTg0IDIyMy4yIDE4OS43QzIxNi43IDE5NyAyMDkuMiAyMDEuMyAxOTkuMyAyMDMuNUMxOTYuMSAyMDQuMiAxOTUuNyAyMDQuMiAxODkuNiAyMDQuMkMxODYgMjA0LjMgMTgyLjIgMjA0LjQgMTgxIDIwNC41QzE3OS44IDIwNC42IDE3Ny44IDIwNC44IDE3Ni40IDIwNUMxNzIuNyAyMDUuNCAxNjYuNCAyMDYuNyAxNjMuMSAyMDcuN0MxNTUgMjEwLjIgMTQ0LjkgMjE1LjEgMTM3LjYgMjIwLjFDMTM0LjIgMjIyLjUgMTM0IDIyMi43IDEzNCAyMjQuM0MxMzQgMjI1LjIgMTM0IDIyNS4zIDEzMy40IDIyNS4xQzEzMC40IDIyNC4zIDEyOS4xIDIyNC44IDEyNS40IDIyOC4yQzExOC4xIDIzNC43IDExMC44IDI0My4xIDEwMy4yIDI1My4yQzk4LjIgMjU5LjggOTcuMiAyNjAuNyA5Ni41IDI1OS4zWiIgZmlsbD0idXJsKCNsZykiLz48cGF0aCBkPSJNNTI5LjkgMjM3LjFDNTI1LjEgMjM2LjcgNTE5LjQgMjM1LjggNTE1LjYgMjM0LjdDNTEzLjcgMjM0LjIgNTA3LjMgMjMxLjggNTA2LjkgMjMxLjVDNTA2LjcgMjMxLjQgNTA1LjggMjMxIDUwNC44IDIzMC42QzUwMi42IDIyOS44IDQ5NyAyMjYuNyA0OTUuNCAyMjUuNUM0ODYuMyAyMTguMyA0ODEuMSAyMTIuNiA0NzcuMiAyMDUuMkM0NzIuOSAxOTcuMyA0NzAuNiAxOTAuNiA0NjkuNiAxODMuMUM0NjguOCAxNzYuOCA0NjguNyAxNzUuNCA0NjguOCAxNzEuMkM0NjkuMSAxNjMuNCA0NzAuOSAxNTMuOSA0NzMuMiAxNDguNEM0NzUuMyAxNDMuNyA0NzkuNiAxMzUuOCA0ODEuNyAxMzNDNDg0LjYgMTI5LjEgNDkzLjEgMTIxLjEgNDk3LjIgMTE4LjNDNTAwLjMgMTE2LjIgNTA3LjkgMTEyLjYgNTEzLjIgMTEwLjZDNTE2LjIgMTA5LjYgNTIyLjIgMTA4LjIgNTI1LjggMTA3LjhDNTI2LjkgMTA3LjYgNTI4LjcgMTA3LjQgNTI5LjYgMTA3LjNDNTM3LjQgMTA2LjIgNTUzLjcgMTA4LjMgNTYwLjEgMTExLjNDNTYwLjcgMTExLjUgNTYyLjQgMTEyLjIgNTYzLjkgMTEyLjlDNTcxLjggMTE2LjIgNTcyLjkgMTE2LjkgNTc3LjUgMTIwLjNDNTgxLjQgMTIzLjMgNTgzLjUgMTI1LjIgNTg2LjMgMTI4LjVDNTkxLjUgMTM0LjMgNTkzLjggMTM3LjggNTk3LjEgMTQ1LjJDNTk5LjYgMTUwLjggNTk5LjYgMTUxIDYwMS4zIDE1OC4yQzYwMiAxNjEuMSA2MDIuNiAxNjcuMiA2MDIuNiAxNzIuMUM2MDIuNiAxNzkuMSA2MDEuOSAxODQuOCA2MDAgMTkxLjZDNTk5LjUgMTkzLjcgNTk5LjEgMTk0LjggNTk4LjUgMTk2LjJDNTk4LjIgMTk2LjcgNTk4IDE5Ny4zIDU5OCAxOTcuNEM1OTggMTk3LjUgNTk3LjggMTk4LjEgNTk3LjUgMTk4LjZDNTk3LjIgMTk5LjIgNTk2LjcgMjAwLjQgNTk2LjMgMjAxLjJDNTk1LjIgMjAzLjcgNTk0LjYgMjA0LjggNTk0IDIwNS44QzU5My43IDIwNi4zIDU5My4zIDIwNy4yIDU5MyAyMDcuNkM1OTIuMSAyMDkuMyA1OTEuNyAyMDkuOSA1ODkuOSAyMTIuMkM1ODYuMSAyMTYuOSA1ODAgMjIyLjYgNTc1LjEgMjI2QzU3My40IDIyNy4zIDU2NiAyMzEuMiA1NjMuMSAyMzIuNEM1NTkuMyAyMzQgNTUzIDIzNS42IDU0Ni42IDIzNi41QzU0My4yIDIzNyA1MzMuMiAyMzcuNCA1MjkuOSAyMzcuMVpNNzQ2LjggMjM3QzczOCAyMzYuNiA3MjguNSAyMzQuMSA3MjEuMiAyMzAuNEM3MTQuNyAyMjcuMSA3MTEuNiAyMjQuOCA3MDcgMjIwLjJDNjk5LjYgMjEyLjkgNjk0LjUgMjA0LjcgNjkxLjQgMTk1LjVDNjkwLjIgMTkxLjkgNjg5LjYgMTg5LjIgNjg4LjkgMTg0LjZDNjg4LjUgMTgxLjMgNjg4LjQgMTc5LjggNjg4LjQgMTcyLjJDNjg4LjQgMTYzLjQgNjg4LjYgMTYxIDY4OS43IDE1Ni4xQzY5MS43IDE0NyA2OTUuNCAxMzkuMiA3MDEuOSAxMzAuNkM3MDYgMTI1IDcwOSAxMjIuMSA3MTQgMTE4LjRDNzE2LjMgMTE2LjcgNzIzIDExMyA3MjUuNiAxMTEuOUM3MzQgMTA4LjYgNzQyIDEwNy4xIDc1MC44IDEwNy4yQzc1OC41IDEwNy4yIDc2NC42IDEwOC4xIDc3MS4yIDExMC4zQzc4MC42IDExMy41IDc4My44IDExNS40IDc5Mi4zIDEyMi41Qzc5NS45IDEyNS41IDgwMC40IDEzMS4zIDgwNC4xIDEzNy45QzgwNS42IDE0MC41IDgwNS44IDE0MS4xIDgwNy41IDE0NS45QzgxMC41IDE1NC4yIDgxMi42IDE2OC4zIDgxMiAxNzYuNEM4MTEuNiAxODEgODExLjEgMTg0LjUgODEwLjggMTg0LjhDODEwLjUgMTg1LjEgODAwLjcgMTg1LjEgNzY4LjQgMTg1LjFDNzQ0LjUgMTg1LjEgNzI2LjIgMTg1LjIgNzI2IDE4NS4zQzcyNS40IDE4NS44IDcyNi4yIDE4OS41IDcyNy41IDE5Mi4xQzcyOS40IDE5NS44IDczNS45IDIwMi4xIDczOS41IDIwMy44Qzc0MC4xIDIwNC4xIDc0MC45IDIwNC40IDc0MS4zIDIwNC42Qzc0MS42IDIwNC44IDc0Mi4xIDIwNSA3NDIuNCAyMDVDNzQyLjYgMjA1IDc0My40IDIwNS4yIDc0NC4yIDIwNS41Qzc0NS44IDIwNiA3NTAuMiAyMDYuNSA3NTMuNSAyMDYuNUM3NTkuOSAyMDYuNSA3NjUuOSAyMDQuOSA3NzAuNCAyMDIuMUM3NzMuMSAyMDAuNCA3NzcuOSAxOTYgNzc5LjEgMTk0LjJDNzc5LjcgMTkzLjIgNzgwLjEgMTkzLjEgNzgxLjIgMTkzLjhDNzgxLjcgMTk0LjEgNzgzIDE5NC45IDc4NCAxOTUuNUM3OTIuNSAyMDAuNCA3OTcuOSAyMDMuNiA3OTkuNiAyMDQuN0M4MDAuNyAyMDUuNCA4MDEuNiAyMDYgODAxLjYgMjA2QzgwMS45IDIwNiA4MDUuNSAyMDguNiA4MDUuNSAyMDguN0M4MDUuNSAyMDguOCA4MDUuMiAyMDkuNCA4MDQuOCAyMDkuOUM4MDQuNCAyMTAuNCA4MDQgMjExIDgwNCAyMTEuMkM4MDMuNyAyMTIgODAwLjIgMjE2LjkgNzk4LjggMjE4LjRDNzk3LjIgMjIwLjIgNzkyLjIgMjI0LjUgNzkwLjEgMjI1LjhDNzg5LjMgMjI2LjMgNzg3LjQgMjI3LjUgNzg2IDIyOC4zQzc3NC43IDIzNSA3NjIuNSAyMzcuNyA3NDYuOCAyMzdaTTg2MS41IDIzN0M4NTcuOCAyMzYuOCA4NTMgMjM2LjEgODUwLjggMjM1LjZDODQzLjkgMjM0LjEgODQyLjggMjMzLjcgODM5LjQgMjMyLjRDODI3LjkgMjI3LjggODIwLjQgMjIyLjcgODE1LjUgMjE2LjJDODE0LjkgMjE1LjUgODE0LjUgMjE0LjggODE0LjUgMjE0LjdDODE0LjUgMjEzLjggODMzLjQgMTkzLjIgODM0LjEgMTkzLjJDODM0LjQgMTkzLjIgODM1LjUgMTk0LjEgODM2LjcgMTk1LjFDODM4LjcgMTk2LjkgODQyLjEgMTk5LjQgODQ1IDIwMS4xQzg0NyAyMDIuNCA4NTIuMSAyMDQuOSA4NTMgMjA1LjFDODUzLjUgMjA1LjIgODU0IDIwNS40IDg1NC4xIDIwNS41Qzg1NC4zIDIwNS42IDg1NS42IDIwNiA4NTcuMSAyMDYuNEM4NTkuOCAyMDcuMSA4NjAuMSAyMDcuMSA4NjUuNCAyMDcuMUM4NzAuNiAyMDcuMSA4NzEgMjA3LjEgODczIDIwNi40Qzg3NyAyMDUuMiA4NzguNyAyMDQgODc5LjkgMjAxLjVDODgwLjUgMjAwLjMgODgwLjYgMTk5LjkgODgwLjYgMTk4LjFDODgwLjQgMTkyLjcgODc3LjYgMTkwLjYgODY2LjkgMTg3LjVDODY1LjggMTg3LjIgODY0IDE4Ni43IDg2MyAxODYuNEM4NjIgMTg2LjEgODYwLjQgMTg1LjYgODU5LjUgMTg1LjRDODU4LjYgMTg1LjEgODU3LjMgMTg0LjcgODU2LjUgMTg0LjVDODU1LjggMTg0LjIgODU1IDE4NCA4NTQuNyAxODRDODU0LjUgMTg0IDg1My41IDE4My44IDg1Mi42IDE4My41Qzg1MCAxODIuNyA4NDcuOSAxODIuMSA4NDUuNCAxODEuNEM4NDQuMSAxODEgODQyLjggMTgwLjYgODQyLjMgMTgwLjRDODQxLjkgMTgwLjIgODQxLjQgMTgwIDg0MS4yIDE4MEM4NDEgMTgwIDg0MC40IDE3OS44IDgzOS45IDE3OS41QzgzOS4zIDE3OS4yIDgzOC43IDE3OSA4MzguNiAxNzlDODM4LjEgMTc5IDgzNS40IDE3Ny42IDgzMy44IDE3Ni42QzgzMS45IDE3NS40IDgyOC45IDE3Mi45IDgyNi45IDE3MS4xQzgyNS4yIDE2OS4zIDgyMC43IDE2My4xIDgxOS44IDE2MC45QzgxOCAxNTYuOSA4MTcuMiAxNTIuNyA4MTcuMiAxNDYuNkM4MTcuMSAxMzkuNiA4MTggMTM1LjQgODIwLjggMTI5LjlDODI0LjQgMTIyLjYgODMwLjYgMTE2LjUgODM4IDExM0M4NDMuNiAxMTAuNCA4NDkuMSAxMDguNiA4NTMuMiAxMDhDODYwLjEgMTA3IDg2NSAxMDYuOCA4NzAuOSAxMDcuMkM4ODEuMiAxMDggODg1LjYgMTA4LjggODkxLjkgMTExLjFDODk4LjUgMTEzLjUgOTAxLjYgMTE1IDkwNC42IDExN0M5MDYuOCAxMTguNCA5MTIgMTIyLjUgOTEzLjQgMTIzLjlDOTE0LjUgMTI0LjkgOTE0LjggMTI1LjggOTE0LjIgMTI2LjFDOTE0LjEgMTI2LjIgOTEzLjUgMTI3IDkxMyAxMjcuOEM5MTIuNCAxMjguNyA5MTAuNyAxMzAuNyA5MDkuMSAxMzIuMkM5MDUuNyAxMzUuOCA5MDMgMTM4LjkgOTAyLjEgMTQwLjNDOTAxLjQgMTQxLjUgODk1IDE0OCA4OTQuNiAxNDhDODk0LjUgMTQ4IDg5My41IDE0Ny4yIDg5Mi40IDE0Ni4yQzg4OS44IDE0My45IDg4OCAxNDIuOCA4ODMuNSAxNDAuNEM4NzcuNiAxMzcuNCA4NzIuNyAxMzYuMyA4NjYuMSAxMzYuNkM4NjIgMTM2LjcgODYwLjQgMTM3IDg1Ny44IDEzOC4zQzg1NS4yIDEzOS42IDg1My4yIDE0Mi41IDg1My4yIDE0NUM4NTMuMiAxNDYuNCA4NTQuMSAxNDguOSA4NTQuOSAxNDkuOEM4NTUuNSAxNTAuNiA4NTguOSAxNTMgODU5LjMgMTUzQzg1OS41IDE1MyA4NTkuOSAxNTMuMiA4NjAuMyAxNTMuNEM4NjIuNiAxNTQuNCA4NzAuNyAxNTcgODcxLjYgMTU3Qzg3MiAxNTcgODcyLjUgMTU3LjEgODcyLjkgMTU3LjNDODczLjMgMTU3LjQgODc0LjQgMTU3LjcgODc1LjQgMTU3LjlDODc3LjggMTU4LjQgODg0LjIgMTYwLjIgODg3LjEgMTYxLjNDODg3LjUgMTYxLjQgODg4LjQgMTYxLjcgODg5IDE2MS45Qzg5MC43IDE2Mi40IDg5MyAxNjMuMiA4OTMuOSAxNjMuNkM4OTQuNCAxNjMuOCA4OTQuOCAxNjQgODk1IDE2NEM4OTUuNCAxNjQgODk5LjUgMTY2LjIgOTAxLjcgMTY3LjdDOTAyLjggMTY4LjQgOTA0LjkgMTcwLjIgOTA2LjQgMTcxLjZDOTExLjkgMTc2LjggOTE0LjcgMTgxLjcgOTE2LjIgMTg4LjVDOTE2LjggMTkxLjMgOTE2LjkgMTkyLjEgOTE2LjkgMTk2LjFDOTE2LjggMjAxLjcgOTE2LjQgMjA0LjEgOTE0LjMgMjEwLjlDOTEyLjcgMjE2IDkxMC44IDIxOS4yIDkwNi45IDIyMi45QzkwMyAyMjYuOCA4OTYuOCAyMzEuMiA4OTMuNSAyMzIuNEM4OTMgMjMyLjYgODkyIDIzMi45IDg5MS4yIDIzMy4yQzg4Ny41IDIzNC43IDg4My4yIDIzNS44IDg3OS40IDIzNi4zQzg3OC4xIDIzNi40IDg3Ni40IDIzNi43IDg3NS41IDIzNi44Qzg3MyAyMzcuMSA4NjUgMjM3LjIgODYxLjUgMjM3Wk0xMTA5LjggMjM3LjFDMTEwMi45IDIzNi43IDEwOTYgMjM1LjcgMTA5My4yIDIzNC42QzEwOTIuOCAyMzQuNCAxMDkxLjkgMjM0LjIgMTA5MS40IDIzNEMxMDg5LjEgMjMzLjUgMTA4MS45IDIzMC4yIDEwNzguNCAyMjguMUMxMDc3LjggMjI3LjggMTA3NyAyMjcuMyAxMDc2LjUgMjI3QzEwNzQuNCAyMjUuOCAxMDY4IDIyMC4zIDEwNjUuNSAyMTcuNkMxMDU5LjUgMjEwLjkgMTA1Ni45IDIwNi44IDEwNTQuNCAyMDAuNEMxMDUzLjcgMTk4LjcgMTA1MyAxOTYuOCAxMDUyLjYgMTk2QzEwNTEuMiAxOTIuNiAxMDQ5LjUgMTgzLjcgMTA0OSAxNzYuOEMxMDQ4LjggMTczLjYgMTA0OC45IDE2OC43IDEwNDkuNCAxNjUuMUMxMDUwLjIgMTU4LjUgMTA1MS41IDE1Mi43IDEwNTMgMTQ5QzEwNTYuMyAxNDAuNCAxMDU4LjYgMTM1LjYgMTA2MC40IDEzM0MxMDYzLjkgMTI4LjEgMTA3MS43IDEyMC41IDEwNzYuNiAxMTcuMkMxMDc5LjcgMTE1LjEgMTA4Ni40IDExMiAxMDkxLjkgMTEwLjFDMTA5NS4yIDEwOC45IDEwOTcuOSAxMDguNCAxMTAzLjkgMTA3LjZDMTEwOC4xIDEwNy4xIDExMDkuNSAxMDcgMTExMi45IDEwNy4xQzExMjEuNyAxMDcuNCAxMTI4IDEwOC42IDExMzUgMTExLjRDMTEzOC4yIDExMi42IDExNDMuMSAxMTUgMTE0NC44IDExNi4xQzExNDUuNSAxMTYuNSAxMTQ2LjYgMTE3LjIgMTE0Ny4xIDExNy41QzExNDguOCAxMTguNSAxMTUyLjYgMTIxLjYgMTE1NC4yIDEyMy4zQzExNTYuOSAxMjYuMiAxMTYwLjggMTMxLjIgMTE2Mi41IDEzMy44QzExNjUuMiAxMzcuOSAxMTY3LjUgMTQyLjggMTE2OS41IDE0OC45QzExNzAuNyAxNTIuNCAxMTcxLjQgMTU1LjYgMTE3MiAxNjAuNUMxMTczIDE2OC4xIDExNzMuMSAxNjguNSAxMTcyLjkgMTc1LjVDMTE3Mi43IDE4NC4yIDExNzIuNiAxODQuOCAxMTcyLjMgMTg1QzExNzIuMSAxODUuMSAxMTUzLjkgMTg1LjEgMTEzMS44IDE4NS4xQzExMDkuNyAxODUuMSAxMDkwLjUgMTg1LjEgMTA4OS4xIDE4NS4yQzEwODYuOCAxODUuNCAxMDg2LjYgMTg1LjQgMTA4Ni41IDE4NS45QzEwODYuMyAxODcuNCAxMDg5LjIgMTkzLjcgMTA5MS4zIDE5Ni40QzEwOTQuNyAyMDAuNyAxMDk5LjQgMjAzLjcgMTEwNS40IDIwNS40QzExMDcuOCAyMDYuMSAxMTA4IDIwNi4xIDExMTQuMiAyMDYuMUMxMTIwLjQgMjA2LjEgMTEyMC43IDIwNi4xIDExMjIuOSAyMDUuNEMxMTI0LjEgMjA1LjEgMTEyNS42IDIwNC42IDExMjYuMiAyMDQuNEMxMTI3LjkgMjAzLjggMTEzMS40IDIwMS45IDExMzMgMjAwLjdDMTEzNC43IDE5OS41IDExMzguNCAxOTUuOCAxMTM5LjUgMTk0LjJDMTE0MC4yIDE5My4xIDExNDAuOCAxOTMgMTE0MiAxOTRDMTE0Mi41IDE5NC40IDExNDMuMyAxOTQuOSAxMTQzLjggMTk1LjJDMTE0OC4xIDE5Ny4zIDExNTAuMiAxOTguNSAxMTU0LjIgMjAxQzExNTYuOCAyMDIuNSAxMTU5LjMgMjA0LjEgMTE1OS44IDIwNC40QzExNjAuMiAyMDQuNyAxMTYyIDIwNS43IDExNjMuNyAyMDYuN0MxMTY1LjQgMjA3LjcgMTE2Ni44IDIwOC43IDExNjYuOCAyMDguOEMxMTY2LjggMjA5IDExNjYuMSAyMTAgMTE2NS4zIDIxMS4xQzExNjQuNSAyMTIuMSAxMTYzLjEgMjE0LjEgMTE2Mi4yIDIxNS40QzExNjAuMSAyMTguMiAxMTU3LjIgMjIwLjkgMTE1MiAyMjVDMTE0OS44IDIyNi43IDExNDUgMjI5LjQgMTEzNy40IDIzMy4yQzExMzIuNyAyMzUuNSAxMTE4LjMgMjM3LjUgMTEwOS44IDIzNy4xWk05NzcuNCAyMzYuOEM5NzcgMjM2LjggOTc1IDIzNi42IDk3My4xIDIzNi40Qzk2OS41IDIzNiA5NjYuMyAyMzUuMyA5NjMuNSAyMzQuNUM5NjIuNiAyMzQuMiA5NjEuOCAyMzQgOTYxLjYgMjM0Qzk2MS4xIDIzNCA5NTQuNiAyMzEuMyA5NTEuOCAyMjkuOUM5NDggMjI4LjEgOTQ1LjMgMjI2LjEgOTM5LjMgMjIxQzkzOC42IDIyMC4zIDkzNyAyMTguNiA5MzUuNyAyMTcuMUM5MzQuNCAyMTUuNiA5MzIuOSAyMTMuNyA5MzIuMiAyMTNDOTI5LjUgMjA5LjggOTI2LjYgMjA0LjggOTIzLjkgMTk4LjNDOTIxLjcgMTkzLjIgOTIwLjkgMTg5LjcgOTE5LjcgMTgwLjFDOTE5LjMgMTc2LjcgOTE5LjIgMTc1LjEgOTE5LjMgMTcyQzkxOS43IDE2Mi42IDkyMS4zIDE1My42IDkyMy44IDE0Ny4xQzkyNS44IDE0MS45IDkyOS4zIDEzNS40IDkzMS45IDEzMi4xQzkzNiAxMjYuOSA5MzguMiAxMjQuNiA5NDMuNCAxMjAuMUM5NDcuMSAxMTYuOSA5NDkgMTE1LjcgOTUzLjUgMTEzLjVDOTYxLjMgMTA5LjggOTY0LjcgMTA4LjggOTczLjYgMTA3LjZDOTc3LjggMTA3IDk3OSAxMDcgOTgzLjIgMTA3LjFDOTg4LjkgMTA3LjIgOTkxLjMgMTA3LjUgOTk2LjEgMTA4LjVDMTAwMS40IDEwOS43IDEwMDUuMyAxMTEuMSAxMDEwLjIgMTEzLjZDMTAxMi43IDExNC44IDEwMTUgMTE2IDEwMTUuNSAxMTYuM0MxMDE2IDExNi43IDEwMTcgMTE3LjMgMTAxNy44IDExNy44QzEwMTkuNSAxMTguOSAxMDIzIDEyMS44IDEwMjQuOCAxMjMuN0MxMDI2LjMgMTI1LjMgMTAzMC42IDEzMC42IDEwMzIuMiAxMzIuOUMxMDM0LjIgMTM1LjggMTAzNy41IDE0MS45IDEwMzguNCAxNDQuNUMxMDQxLjQgMTUyLjYgMTA0Mi45IDE2MC45IDEwNDMuMiAxNzBDMTA0My4zIDE3My40IDEwNDMuMiAxNzcuMSAxMDQzIDE4MC4xQzEwNDIuNyAxODQuNiAxMDQyLjcgMTg0LjggMTA0Mi4xIDE4NUMxMDQxLjggMTg1LjEgMTAyOC4yIDE4NS4yIDEwMTEuMiAxODUuMUM5OTQuNSAxODUgOTc1LjUgMTg1IDk2OC45IDE4NS4xTDk1NyAxODUuM0w5NTYuOCAxODUuOUM5NTYuNiAxODcgOTU4LjYgMTkyIDk2MC43IDE5NS4yQzk2MyAxOTguNyA5NjcuOSAyMDIuOCA5NzEuNiAyMDQuMkM5NzYuMSAyMDUuOCA5NzkuOSAyMDYuNSA5ODQuNyAyMDYuNUM5OTAuOCAyMDYuNSA5OTQuNCAyMDUuNyA5OTkuNCAyMDMuMkMxMDAzLjIgMjAxLjMgMTAwNi4zIDE5OC44IDEwMDkuMyAxOTUuM0MxMDA5LjkgMTk0LjUgMTAxMC41IDE5My44IDEwMTAuNyAxOTMuNkMxMDExLjEgMTkzLjIgMTAxMS45IDE5My4xIDEwMTIuMSAxOTMuNUMxMDEyLjIgMTkzLjcgMTAxMi41IDE5My45IDEwMTIuOCAxOTRDMTAxMy4xIDE5NC4yIDEwMTMuOSAxOTQuNiAxMDE0LjUgMTk1QzEwMTUuMSAxOTUuNCAxMDE3LjMgMTk2LjcgMTAxOS40IDE5Ny45QzEwMjEuNCAxOTkuMSAxMDIzLjMgMjAwLjIgMTAyMy41IDIwMC40QzEwMjMuNyAyMDAuNSAxMDI0LjcgMjAxLjEgMTAyNS42IDIwMS43QzEwMzEuMyAyMDQuOSAxMDM2LjggMjA4LjQgMTAzNi44IDIwOC44QzEwMzYuOCAyMDguOSAxMDM2LjQgMjA5LjUgMTAzNiAyMTAuMUMxMDM1LjYgMjEwLjcgMTAzNS4xIDIxMS41IDEwMzQuOSAyMTJDMTAzNC43IDIxMi41IDEwMzMuNyAyMTMuOCAxMDMyLjggMjE1QzEwMjkgMjE5LjcgMTAyMy43IDIyNC40IDEwMTkgMjI3LjRDMTAxNiAyMjkuMiAxMDA5LjUgMjMyLjYgMTAwNy40IDIzMy4yQzk5OS4yIDIzNiA5OTQuNCAyMzYuOCA5ODQuOSAyMzYuOUM5ODEuMiAyMzYuOSA5NzcuOCAyMzYuOSA5NzcuNCAyMzYuOFpNMzU4LjcgMjM0LjlDMzU4LjMgMjM0LjggMzU4LjMgMjMzLjMgMzU4LjIgMTQ3TDM1OC4yIDU5LjNMMzU4LjggNTguOUMzNTkuMyA1OC42IDM2Ni44IDU4LjUgNDIwLjcgNTguNkM0NzAuMiA1OC42IDQ4MiA1OC43IDQ4Mi4zIDU5QzQ4Mi44IDU5LjQgNDgyLjcgOTIuOCA0ODIuMiA5My40QzQ4MS45IDkzLjggNDc4LjEgOTMuOCA0NDMuNCA5My43QzQwMi42IDkzLjYgMzk4LjYgOTMuNiAzOTguMiA5NC4yQzM5OC4xIDk0LjUgMzk4IDEwMyAzOTggMTE1LjhDMzk4IDEzMy42IDM5OC4xIDEzNyAzOTguNCAxMzcuNEMzOTguNyAxMzcuOSAzOTkuNCAxMzcuOSA0MjguNSAxMzhDNDUyLjYgMTM4LjEgNDU4LjMgMTM4LjIgNDU4LjUgMTM4LjRDNDU4LjggMTM5IDQ1OSAxNTIgNDU4LjggMTYyLjNDNDU4LjcgMTcwLjUgNDU4LjYgMTcyLjEgNDU4LjMgMTcyLjNDNDU4IDE3Mi42IDQ1MS4zIDE3Mi43IDQyOC40IDE3Mi44QzQwMy44IDE3Mi44IDM5OC44IDE3Mi45IDM5OC40IDE3My4yQzM5OCAxNzMuNSAzOTggMTc2IDM5OCAyMDQuMkMzOTggMjM0LjYgMzk4IDIzNC43IDM5Ny41IDIzNUMzOTYuOSAyMzUuMyAzNTkuNiAyMzUuMyAzNTguNyAyMzQuOVpNNjE4IDIzNS4xQzYxMi42IDIzNSA2MDkuOCAyMzQuOSA2MDkuNiAyMzQuN0M2MDkuMSAyMzQuMyA2MDkuMSAxMTAuOCA2MDkuNSAxMTAuM0M2MTAgMTA5LjkgNjQyIDEwOS45IDY0Mi41IDExMC4zQzY0MyAxMTAuNyA2NDQuMSAxMTkgNjQ0LjYgMTI1LjlDNjQ0LjkgMTI5LjMgNjQ0LjkgMTI5LjYgNjQ1LjQgMTI5LjZDNjQ1LjcgMTI5LjYgNjQ2LjEgMTI5LjEgNjQ2LjkgMTI3LjVDNjQ5LjIgMTIzLjEgNjU0LjIgMTE3LjUgNjU4LjYgMTE0LjZDNjYxLjUgMTEyLjcgNjY2IDExMC41IDY2OC42IDEwOS43QzY2OS45IDEwOS4zIDY3MS42IDEwOC44IDY3Mi41IDEwOC41QzY3NS43IDEwNy41IDY4Ni4yIDEwNy4xIDY4Ni43IDEwOEM2ODcgMTA4LjQgNjg3LjMgMTQwLjEgNjg3LjEgMTQzLjZDNjg2LjkgMTQ2LjcgNjg2LjggMTQ2LjcgNjg1IDE0Ni4zQzY4MS4xIDE0NS4zIDY3MC4yIDE0NS41IDY2Ni45IDE0Ni41QzY2Ni4xIDE0Ni44IDY2NS4yIDE0NyA2NjUgMTQ3QzY2NC40IDE0NyA2NjAuMSAxNDguOSA2NTguOCAxNDkuOEM2NTcuMyAxNTAuOCA2NTQuMyAxNTMuOSA2NTIuNiAxNTYuMkM2NDkuNiAxNjAuMiA2NDcuNiAxNjUuMSA2NDcgMTcwQzY0Ni40IDE3NSA2NDYuMyAxNzcuOSA2NDYuMyAyMDMuMkM2NDYuMiAyMjkuNiA2NDYuMiAyMzQuNSA2NDUuOCAyMzQuOEM2NDUuNiAyMzUgNjI4LjUgMjM1LjIgNjE4IDIzNS4xWk01NDIuNCAyMDMuM0M1NDcuNyAyMDIuMSA1NTIuMyAxOTkuNCA1NTYuOSAxOTQuN0M1NTguOCAxOTIuOCA1NjIgMTg3LjggNTYyIDE4Ni43QzU2MiAxODYuNiA1NjIuMSAxODYuMiA1NjIuMyAxODZDNTYyLjggMTg1LjQgNTYzLjkgMTgxLjggNTY0LjUgMTc4LjVDNTY1IDE3NiA1NjUgMTc1LjEgNTY0LjkgMTcxQzU2NC44IDE2NS43IDU2NC42IDE2NSA1NjIuMSAxNTguOEM1NjEuNCAxNTYuOSA1NTkgMTUzIDU1Ny43IDE1MS4zQzU1NyAxNTAuNCA1NTUuNyAxNDkuMiA1NTQuOCAxNDguNEM1NTEuMyAxNDUuOCA1NDYuNyAxNDMuMiA1NDUgMTQyLjhDNTQ0LjUgMTQyLjggNTQzLjggMTQyLjUgNTQzLjUgMTQyLjNDNTQyLjQgMTQxLjggNTM2LjYgMTQxLjIgNTM0LjIgMTQxLjRDNTI3LjUgMTQxLjkgNTIzLjMgMTQzLjUgNTE4LjMgMTQ3LjVDNTEzLjYgMTUxLjMgNTEwLjcgMTU1LjUgNTA4LjggMTYxLjRDNTA3LjEgMTY2LjcgNTA2LjkgMTY3LjggNTA2LjkgMTcyLjhDNTA2LjkgMTc2LjQgNTA3IDE3Ny42IDUwNy41IDE3OS44QzUwOS41IDE4OC43IDUxMi41IDE5My41IDUxOS4zIDE5OC42QzUyMS41IDIwMC4yIDUyNC44IDIwMiA1MjUuNSAyMDJDNTI1LjcgMjAyIDUyNi4yIDIwMi4yIDUyNi42IDIwMi40QzUyNyAyMDIuNiA1MjguMiAyMDIuOSA1MjkuMiAyMDMuMkM1MzAuMyAyMDMuNCA1MzEuNiAyMDMuNyA1MzIuMSAyMDMuOEM1MzMuOCAyMDQuMSA1MzkuOSAyMDMuOCA1NDIuNCAyMDMuM1pNMTAwNi43IDE1OS45QzEwMDcuMSAxNTkuNiAxMDA3LjEgMTU4LjggMTAwNi41IDE1Ni40QzEwMDUuMiAxNTEuMiAxMDAzIDE0Ny42IDk5OS4xIDE0NEM5OTUuNCAxNDAuNyA5OTIuOSAxMzkuNCA5ODguNCAxMzguNUM5ODYuMiAxMzggOTg1LjMgMTM4IDk4MS41IDEzOC4xQzk3NS4xIDEzOC4zIDk3Mi4xIDEzOS4yIDk2Ny40IDE0Mi4zQzk2NC4xIDE0NC41IDk2MC4zIDE0OSA5NTguOSAxNTIuNUM5NTcuOCAxNTUuMiA5NTYuOCAxNTkuNCA5NTcuMiAxNTkuOEM5NTcuNyAxNjAuMyA5NjUuNyAxNjAuNCA5ODcuMSAxNjAuM0M5OTkuNyAxNjAuMiAxMDA2LjUgMTYwLjEgMTAwNi43IDE1OS45Wk0xMTM2LjMgMTYwTDExMzYuOSAxNTkuNkwxMTM2LjIgMTU3QzExMzQuOSAxNTEuNyAxMTM0IDE1MCAxMTMxLjEgMTQ2LjVDMTEyOC4xIDE0Mi45IDExMjMuNiAxMzkuOSAxMTE5LjUgMTM4LjdDMTExNy4yIDEzOC4xIDExMTMgMTM3LjcgMTExMC4yIDEzNy45QzExMDcuOCAxMzggMTEwMi43IDEzOS4xIDExMDIuMSAxMzkuNUMxMTAyIDEzOS42IDExMDEuNCAxMzkuOSAxMTAwLjcgMTQwLjFDMTA5OSAxNDAuNyAxMDk1LjMgMTQzLjIgMTA5My43IDE0NC45QzEwOTIuMSAxNDYuNiAxMDkwLjQgMTQ4LjggMTA4OS4zIDE1MC44QzEwODcuOCAxNTMuNCAxMDg2LjEgMTU5LjIgMTA4Ni43IDE1OS44QzEwODcgMTYwLjEgMTA5MS43IDE2MC4yIDExMDcuMSAxNjAuMkMxMTE4LjEgMTYwLjMgMTEyOSAxNjAuNCAxMTMxLjQgMTYwLjRDMTEzNS4zIDE2MC41IDExMzUuOCAxNjAuNSAxMTM2LjMgMTYwWk03NzUuNSAxNTkuOEM3NzUuNyAxNTkuNCA3NzUuNyAxNTguOSA3NzUuNCAxNTcuOUM3NzUuMiAxNTcuMiA3NzUgMTU2LjMgNzc1IDE1NS45Qzc3NSAxNTQuNyA3NzMuOCAxNTEuNSA3NzIuNiAxNDkuOEM3NzEuMyAxNDcuNyA3NjcuNSAxNDMuNiA3NjUuOCAxNDIuMkM3NjMuMyAxNDAuNCA3NjAuMSAxMzkuMSA3NTYuMSAxMzguNEM3NTMuMSAxMzcuOCA3NDYgMTM4IDc0My4yIDEzOC43QzczOS4zIDEzOS43IDczNi40IDE0MS42IDczMy4xIDE0NC45QzcyOS4xIDE0OC45IDcyNy41IDE1MS44IDcyNi4yIDE1N0w3MjUuNyAxNTkuM0w3MjYuMiAxNTkuOEM3MjYuOCAxNjAuMiA3MjcuOSAxNjAuMiA3NTEgMTYwLjJDNzc1IDE2MC4yIDc3NS4yIDE2MC4yIDc3NS41IDE1OS44WiIgZmlsbD0iIzBjMWIyYyIgZmlsbC1ydWxlPSJldmVub2RkIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDIwKSIvPjwvc3ZnPg==</script>
+<!-- The render job may supply this sidecar beside the template. -->
+<script src="./timings.js"></script>
+<script>
+(() => {
+  "use strict";
+  const values = {
+    introEyebrow: "External exposure",
+    introPanel: "Exposure · synthetic asset",
+    connectorSource: "Public internet",
+    evidenceEyebrow: "Asset evidence",
+    evidencePanel: "What Foresee recorded",
+    assessmentLabel: "External assessment",
+    serviceLabel: "Observed service",
+    evidenceLabel: "Evidence",
+    reviewEyebrow: "Remediation review",
+    reviewPanel: "Owner & recommended fix",
+    ownerLabel: "Owner",
+    findingLabel: "Finding",
+    recommendationLabel: "Recommended fix",
+    asset: "admin-gateway.example.com",
+    assessmentStatus: "Assessed with findings",
+    externalAssessment: "Reachable from outside",
+    serviceShort: "HTTPS :443",
+    service: "443/tcp · HTTPS",
+    evidence: "HTTPS responded on TCP 443",
+    owner: "Platform Security",
+    finding: "Public HTTPS on admin gateway",
+    remediation: "Restrict admin access to the VPN or approved networks.",
+    exposureHeadline: "One gateway. Reachable from outside.",
+    exposureContext: "Start with the asset an attacker can reach.",
+    evidenceHeadline: "See what the assessment found.",
+    evidenceContext: "Open the gateway’s Exposure details.",
+    reviewHeadline: "See who owns it and what to fix.",
+    reviewContext: "Review the recommended next step.",
+    closeHeadline: "Find what’s exposed.",
+    closeAccent: "See the evidence."
+  };
+  const limits = {
+    introEyebrow: 24,
+    introPanel: 40,
+    connectorSource: 24,
+    evidenceEyebrow: 24,
+    evidencePanel: 35,
+    assessmentLabel: 24,
+    serviceLabel: 24,
+    evidenceLabel: 24,
+    reviewEyebrow: 24,
+    reviewPanel: 40,
+    ownerLabel: 24,
+    findingLabel: 24,
+    recommendationLabel: 24,
+    asset: 52, assessmentStatus: 34, externalAssessment: 52, serviceShort: 18, service: 32,
+    evidence: 70, owner: 38, finding: 65, remediation: 97, exposureHeadline: 47,
+    exposureContext: 57, evidenceHeadline: 47, evidenceContext: 57, reviewHeadline: 47,
+    reviewContext: 57, closeHeadline: 50, closeAccent: 50
+  };
+  const demoFields = ["asset", "assessmentStatus", "externalAssessment", "serviceShort", "service",
+    "evidence", "owner", "finding", "remediation"];
+  const defaultTimings = { evidence: 6, review: 14, close: 22, end: 24 };
+  const names = ["exposure", "evidence", "review", "close"];
+  const stage = document.getElementById("stage");
+  const caption = document.getElementById("caption");
+  const error = document.getElementById("error");
+  const sections = names.map(name => document.getElementById(name));
+  const progress = [...document.querySelectorAll(".progress span")];
+  const check = (condition, message) => { if (!condition) throw new Error(message); };
+  const clamp = value => Math.min(1, Math.max(0, value));
+  const number = value => typeof value === "number" && Number.isFinite(value);
+  const demoHost = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*(?:example\.(?:com|net|org)|[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.(?:test|example|invalid))$/i;
+  const reduced = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+
+  function readConfig(content, timing) {
+    check(content === undefined || (content && typeof content === "object" && !Array.isArray(content)),
+      "FORESEE_EXPOSURE must be an object");
+    check(timing === undefined || (timing && typeof timing === "object" && !Array.isArray(timing)),
+      "FORESEE_EXPOSURE_TIMINGS must be an object");
+    const raw = { ...content };
+    if (content !== undefined) {
+      check(raw.copy && typeof raw.copy === "object" && !Array.isArray(raw.copy), "Supply FORESEE_EXPOSURE.copy");
+      check(demoFields.every(key => Object.hasOwn(raw.copy, key)), "Supply all nine demo asset and evidence fields");
+      check(Object.keys(raw.copy).every(key => Object.hasOwn(limits, key)), "Unrecognised copy field");
+    }
+    const copy = { ...values, ...raw.copy };
+    for (const key of Object.keys(limits)) {
+      check(typeof copy[key] === "string" && copy[key].trim().length > 0 && copy[key].length <= limits[key],
+        `Invalid copy.${key} (maximum ${limits[key]} characters)`);
+      copy[key] = copy[key].trim();
+    }
+    check(demoHost.test(copy.asset), "Use a reserved example hostname for the demo record");
+
+    check(timing === undefined || Object.keys(timing).every(key => Object.hasOwn(defaultTimings, key)),
+      "Unrecognised timing key");
+    const timings = { ...defaultTimings, ...timing };
+    const marks = [0, timings.evidence, timings.review, timings.close, timings.end];
+    check(marks.every(number) && marks[1] >= 3 && marks[2] - marks[1] >= 3
+      && marks[3] - marks[2] >= 3 && marks[4] - marks[3] >= 1.5 && marks[4] <= 90,
+      "Use ordered scene marks with three readable beats and a close of at least 1.5 seconds");
+    const captions = raw.captions ?? [
+      { start: 0, end: marks[1], text: "Follow the assessment into the evidence." },
+      { start: marks[1], end: marks[2], text: "The finding is tied to an observed service." },
+      { start: marks[2], end: marks[3], text: "Your team reviews and acts on the finding." }
+    ];
+    check(Array.isArray(captions), "captions must be an array");
+    let previousEnd = 0;
+    captions.forEach((cue, i) => {
+      check(cue && number(cue.start) && number(cue.end) && cue.start >= previousEnd
+        && cue.end > cue.start && cue.end <= marks[4] && typeof cue.text === "string"
+        && cue.text.trim().length > 0 && cue.text.length <= 84,
+      `Invalid caption at index ${i}. Use ordered, non-overlapping times and at most 84 characters`);
+      previousEnd = cue.end;
+    });
+    return { copy, marks, captions: captions.map(({ start, end, text }) => ({ start, end, text: text.trim() })) };
+  }
+
+  function resize() {
+    stage.style.setProperty("--stage-scale", Math.min(innerWidth / 360, innerHeight / 640));
+  }
+  function checkLayout() {
+    const active = document.getElementById(stage.dataset.scene);
+    const bounds = element => element.getBoundingClientRect();
+    const problems = [];
+    const title = active.querySelector(".headline");
+    const panel = active.querySelector(".panel");
+    const frame = bounds(stage);
+    const scale = frame.width / 360;
+    if (title && panel && bounds(title).bottom > bounds(panel).top - 5 * scale) problems.push("Headline exceeds its safe area");
+    if (panel && panel.scrollHeight > panel.clientHeight + 2) problems.push("Panel content exceeds its crop");
+    if (!caption.hidden) {
+      const style = getComputedStyle(caption);
+      const innerHeight = caption.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      if (innerHeight > 2 * parseFloat(style.lineHeight) + 1) problems.push("Caption needs more than two lines");
+      if (bounds(caption).bottom > bounds(stage.querySelector(".disclosure")).top - 4 * scale) {
+        problems.push("Caption overlaps the demo disclosure");
+      }
+    }
+    return problems;
+  }
+
+  function boot() {
+    const externalConfig = window.FORESEE_EXPOSURE !== undefined;
+    const { copy, marks, captions } = readConfig(window.FORESEE_EXPOSURE, window.FORESEE_EXPOSURE_TIMINGS);
+    const duration = marks.at(-1);
+    const logo = document.getElementById("foresee-logo").textContent.trim();
+    for (const img of document.querySelectorAll("img[data-logo]")) img.src = "data:image/svg+xml;base64," + logo;
+    for (const el of document.querySelectorAll("[data-text]")) el.textContent = copy[el.dataset.text];
+    document.getElementById("network").setAttribute("aria-label",
+      `Sample signal from ${copy.connectorSource} associated with ${copy.asset}.`);
+    const weights = marks.slice(1).map((end, i) => end - marks[i]);
+    progress.forEach((el, i) => { el.style.flexGrow = weights[i]; });
+
+    window.seek = function seek(seconds) {
+      check(number(seconds), "window.seek expects finite seconds");
+      const time = Math.max(0, Math.min(duration, seconds));
+      const shot = marks.slice(1, -1).filter(start => time >= start).length;
+      const elapsed = time - marks[shot];
+      const remaining = marks[shot + 1] - time;
+      const phase = reduced.matches ? 1 : clamp(elapsed / .47);
+      const offset = (1 - phase) ** 3;
+      const pulse = reduced.matches ? 1 : clamp((1.05 - remaining) / .8);
+      const cue = captions.find(item => time >= item.start && time < item.end);
+      sections.forEach((section, i) => { section.hidden = i !== shot; });
+      stage.dataset.scene = names[shot];
+      stage.style.setProperty("--arrive-x", shot === 1 ? `${14 * offset}px` : "0px");
+      stage.style.setProperty("--arrive-y", shot === 2 ? `${10 * offset}px` : "0px");
+      stage.style.setProperty("--arrive-opacity", shot === 1 || shot === 2 ? .45 + .55 * phase : 1);
+      stage.style.setProperty("--path-fill", reduced.matches ? 1 : clamp((elapsed - .12) / 1.05));
+      stage.style.setProperty("--pulse-scale", 1 + pulse);
+      stage.style.setProperty("--pulse-opacity", shot === 0 && pulse > 0 && pulse < 1 ? .85 * (1 - pulse) : 0);
+      progress.forEach((el, i) => el.style.setProperty("--progress", clamp((time - marks[i]) / weights[i])));
+      const nextCaption = cue?.text ?? "";
+      if (caption.textContent !== nextCaption) caption.textContent = nextCaption;
+      caption.hidden = !cue;
+      return { time, scene: names[shot], caption: nextCaption };
+    };
+    window.foreseeRender = Object.freeze({
+      width: 1080, height: 1920, fps: 30, duration, externalConfig,
+      sceneStarts: Object.freeze([...marks.slice(0, -1)]),
+      captionStarts: Object.freeze(captions.map(cue => cue.start)),
+      checkLayout
+    });
+    resize();
+    window.addEventListener("resize", resize);
+    window.seek(0);
+    window.FORESEE_READY = true;
+  }
+
+  try {
+    boot();
+  } catch (reason) {
+    window.FORESEE_READY = false;
+    window.FORESEE_ERROR = String(reason);
+    window.seek = () => { throw reason; };
+    sections.forEach(section => { section.hidden = true; });
+    error.textContent = window.FORESEE_ERROR;
+    error.hidden = false;
+  }
+})();
+</script>
+</body>
+</html>
