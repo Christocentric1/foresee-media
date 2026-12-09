@@ -1,0 +1,33 @@
+{
+  "rowBounds": {
+    "x": 285,
+    "y": 386.5,
+    "width": 1130,
+    "height": 53
+  },
+  "tableBounds": {
+    "x": 285,
+    "y": 354,
+    "width": 1130,
+    "height": 244
+  },
+  "drawerBounds": {
+    "x": 864,
+    "y": 0,
+    "width": 576,
+    "height": 900
+  },
+  "evidence": {
+    "x": 881,
+    "y": 271,
+    "width": 543,
+    "height": 16
+  },
+  "finding": {
+    "x": 881,
+    "y": 425,
+    "width": 543,
+    "height": 16
+  },
+  "pixelRatio": 2
+}
