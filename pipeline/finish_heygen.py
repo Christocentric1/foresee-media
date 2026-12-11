@@ -2,7 +2,10 @@
 HeyGen's music bed, replace the last seconds with the Foresee end card, and run QA.
 
 Usage:
-    python3 -I finish_heygen.py heygen.mp4 narration.mp3 out.mp4 [endcard_start_s]
+    python3 -I finish_heygen.py heygen.mp4 narration.mp3 out.mp4 [endcard_start_s] [cover.png]
+
+cover.png (from make_cover.py) is shown full-frame for the first 0.8 s and fades
+out, so every platform's thumbnail (Buffer thumbnailOffset 300) is the cover.
 
 narration.mp3 may be "-" to keep HeyGen's own audio (used when HeyGen narrated).
 endcard_start_s defaults to 4.2 s before the end of the video.
@@ -17,7 +20,8 @@ probe = json.loads(subprocess.run(["ffprobe", "-v", "error", "-print_format", "j
 vs = next(s for s in probe["streams"] if s["codec_type"] == "video")
 W, H = int(vs["width"]), int(vs["height"])
 DUR = float(probe["format"]["duration"])
-EC = float(sys.argv[4]) if len(sys.argv) > 4 else max(0.0, DUR - 4.2)
+EC = float(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4] != "-" else max(0.0, DUR - 4.2)
+COVER = sys.argv[5] if len(sys.argv) > 5 else None
 here = os.path.dirname(os.path.abspath(__file__))
 
 # ---- end card at the video's own resolution ----
@@ -46,9 +50,16 @@ bg.save("/tmp/endcard.png")
 
 # ---- composite ----
 vf = (f"[1:v]format=rgba,fade=in:st={EC}:d=0.45:alpha=1[ec];"
-      f"[0:v][ec]overlay=enable='gte(t,{EC})':shortest=1,format=yuv420p[v]")
+      f"[0:v][ec]overlay=enable='gte(t,{EC})':shortest=1[v0]")
+if COVER:
+    Image.open(COVER).convert("RGB").resize((W, H), Image.LANCZOS).save("/tmp/cover_sized.png")
+    vf += (";[CV:v]format=rgba,fade=out:st=0.55:d=0.25:alpha=1[cv];"
+           "[v0][cv]overlay=enable='lt(t,0.8)',format=yuv420p[v]")
+else:
+    vf += ";[v0]format=yuv420p[v]"
 if VOICE != "-":
     inputs = ["-i", SRC, "-loop", "1", "-t", f"{DUR}", "-i", "/tmp/endcard.png", "-i", VOICE]
+    cv_idx = 3
     af = "[0:a]volume=0.22[m];[2:a]volume=1.0[vo];[vo][m]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]"
     hasaud = any(s_["codec_type"] == "audio" for s_ in probe["streams"])
     if not hasaud:
@@ -56,6 +67,10 @@ if VOICE != "-":
 else:
     inputs = ["-i", SRC, "-loop", "1", "-t", f"{DUR}", "-i", "/tmp/endcard.png"]
     af = "[0:a]loudnorm=I=-14:TP=-1.5:LRA=11[a]"
+    cv_idx = 2
+if COVER:
+    inputs += ["-loop", "1", "-t", "1", "-i", "/tmp/cover_sized.png"]
+    vf = vf.replace("[CV:v]", f"[{cv_idx}:v]")
 cmd = ["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", vf + ";" + af,
        "-map", "[v]", "-map", "[a]", "-t", f"{DUR}", "-c:v", "libx264", "-crf", "17", "-preset", "medium",
        "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", OUT]

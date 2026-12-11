@@ -110,3 +110,12 @@ network settings. If ElevenLabs is unavailable for any reason (host blocked,
 out of credits, connector missing), fall back to Piper: with `phrases.json`
 present, `python3 -I make_voice.py 150 narration.wav` reads the same script.
 A post never waits on ElevenLabs.
+
+## Covers (added 11 Dec 2026)
+
+Every video gets its own cover, never the same twice. Each run asks HeyGen
+`create_image` (model gpt-image-2.6, 9:16) for a fresh cover in that day's cover
+style, downloads it, checks the spelling of every word on it, and passes it to
+`finish_heygen.py` as the 5th argument. The cover fills the first 0.8 s and fades,
+so posting with thumbnailOffset 300 makes it the thumbnail everywhere.
+`make_cover.py` is the offline fallback if image generation fails.
