@@ -90,3 +90,23 @@ When posting, also pass `thumbnailOffset: 300` on the Buffer video asset.
 
 Blue `#2E85DE`, navy `#0C1B2C`, Inter, the logo files in this folder.
 Sampled from the supplied logo, not guessed.
+
+## ElevenLabs narration (preferred, added 11 Dec 2026)
+
+The founder added ElevenLabs for voice quality. The ElevenLabs connector
+generates the narration; the container then downloads the file.
+
+1. Write the day's script as `phrases.json`: `[[text, scene, gap], ...]`,
+   at least 9 phrases, scenes s1..s8 (same shape as PHRASES in make_voice.py).
+2. ElevenLabs `creative_generate_speech`: model `eleven_v4`, the chosen
+   voice_id, `generations_count` 1, prompt = all phrase texts joined with spaces.
+   Call `creative_get_flow_run_status` until complete; save `media[0].words`
+   to `words.json` and download `media[0].url` to `elevenlabs.mp3`.
+3. `python3 -I voice_elevenlabs.py elevenlabs.mp3 words.json phrases.json narration.wav`
+4. `python3 -I build_timings.py narration.json`, then render as usual.
+
+The download needs `elevenlabsusercontent.com` allowed in the account's
+network settings. If ElevenLabs is unavailable for any reason (host blocked,
+out of credits, connector missing), fall back to Piper: with `phrases.json`
+present, `python3 -I make_voice.py 150 narration.wav` reads the same script.
+A post never waits on ElevenLabs.

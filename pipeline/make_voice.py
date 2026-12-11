@@ -23,6 +23,10 @@ PHRASES = [
  ("Detect. Investigate. Stay in control.",                 "s8", 0.00),
 ]
 
+import os
+if os.path.exists("phrases.json"):          # the day's script, shared with voice_elevenlabs.py
+    PHRASES = [tuple(p) for p in json.load(open("phrases.json"))]
+
 cfg = SynthesisConfig(speaker_id=SPK, length_scale=1.06)
 sr = None; chunks = []; marks = []; t = 1.90   # 1.90s lead-in: the cover frame holds here
 sil = lambda s: np.zeros(int(s*sr), dtype=np.int16)
