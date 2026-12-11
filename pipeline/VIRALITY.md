@@ -2,6 +2,47 @@
 
 These rules come from studying the most-viewed AI-agent and AI-security videos on YouTube in Dec 2026, using vidIQ view data and scene-by-scene breakdowns. Every daily video and graphic task follows them. They never override the claims rules in a task prompt.
 
+## 0. Where every story comes from (check these first, every run)
+
+Always use the latest attack news (last 24 to 72 hours). Search these in order and pick the freshest story that fits today's module, and prefer stories about AI agents, APIs, identity or machine credentials.
+
+| Source | Why | How to check |
+|---|---|---|
+| The Hacker News | Fastest daily attack and vulnerability news | thehackernews.com, feed https://feeds.feedburner.com/TheHackersNews |
+| BleepingComputer | Breaking ransomware, breaches, malware | bleepingcomputer.com, feed https://www.bleepingcomputer.com/feed/ |
+| The Record (Recorded Future News) | Nation-state, government and critical-infrastructure attacks | therecord.media, feed https://therecord.media/feed |
+| SecurityWeek | Enterprise breaches, vendor advisories | securityweek.com, feed https://www.securityweek.com/feed/ |
+| Dark Reading | Attack techniques and SOC angle | darkreading.com, feed https://www.darkreading.com/rss.xml |
+| CISA (KEV catalog and advisories) | Officially confirmed actively-exploited flaws | cisa.gov/known-exploited-vulnerabilities-catalog, cisa.gov/news-events/cybersecurity-advisories |
+| Krebs on Security | Investigative scoops | krebsonsecurity.com |
+| Associated Press / Reuters / BBC Technology | Mainstream stories with the widest reach | apnews.com/technology, reuters.com/technology/cybersecurity, bbc.co.uk/news/technology |
+| NCSC (UK) and ngCERT (Nigeria) | Home-market relevance for UK and Nigeria audiences | ncsc.gov.uk/news, cert.gov.ng |
+
+How to use them: WebSearch "<source> today" or WebFetch the feed. Confirm the story with the affected organisation's own statement, an official advisory, or a second named outlet. If only the attackers claim it, say "still unverified" on screen. Name the outlet on screen as the source chip. Never copy an article's wording: paraphrase.
+
+Mainstream reach wins: a story that also appears on AP, Reuters or BBC (famous victims, governments, celebrities, AI companies) gets far more views than a niche CVE. Prefer it when it fits a module.
+
+## 0.5 How Foresee solves it (match the attack to the module)
+
+Every video and graphic must end with how Foresee handles the issue, using only these approved capability lines. In every case the AI explains its reasoning from the evidence, and nothing changes without a person's approval.
+
+| Attack in the news | Foresee module | What to say it does |
+|---|---|---|
+| Malware, ransomware, infostealers, suspicious processes on laptops and servers | EDR | Watches endpoints for suspicious behaviour and lets an analyst isolate a device after approval |
+| Lateral movement, C2 traffic, exfiltration | Network | Flags unusual connections and traffic patterns between systems |
+| Unpatched or exposed systems, KEV flaws, misconfigured cloud storage | Exposure | Finds exposed and vulnerable assets before attackers do |
+| Phishing, BEC, malicious attachments | Email | Checks suspicious emails and explains why one looks malicious |
+| Stolen logins, MFA fatigue, account takeover, abused service accounts | Identity (ITDR) | Spots risky sign-ins and identity changes |
+| Weak or exposed APIs, broken auth, data scraping through APIs | API | Runs security checks on your APIs |
+| AI agents, MCP servers, prompt injection, agent tool abuse | Agentic Security (MCP) | Watches what AI agents and their tools are allowed to do |
+| Leaked credentials and data for sale | Dark Web | Looks for your company's leaked data and credentials |
+| Multi-stage attacks across several systems | XDR | Joins signals from endpoints, network, identity and email into one story |
+| Active breaches | Incident Response | Builds the investigation timeline and proposes next steps for a person to approve |
+| Regulatory fallout (GDPR, NDPA, ISO 27001, SOC 2) | Compliance | Maps findings and evidence to your frameworks |
+| Explaining any alert | AI | Explains each finding in plain language from the evidence |
+
+General capability lines you may always use: Foresee, a product of ClairSights, is an agentic SOC platform; twelve modules in one console; the AI explains its reasoning from the evidence; nothing changes without a person's approval; the Linux agent is available now, and the Windows and macOS agents are awaiting code signing. Never claim Foresee would definitely have stopped a specific real attack. Say what it checks for or watches, not what it would have prevented.
+
 ## What the top 10 had in common
 
 | Views | Video | Why it worked |
